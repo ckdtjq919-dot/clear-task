@@ -1,4 +1,5 @@
 using ClearTask.Core;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace ClearTask.Windows;
@@ -64,6 +65,16 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         }
     }
 
+    private static long? TransferRate(Sample last, Sample current, double seconds)
+    {
+        if (seconds <= 0 || last.ReadBytes is not long r0 || current.ReadBytes is not long r1 ||
+            last.WrittenBytes is not long w0 || current.WrittenBytes is not long w1 ||
+            r0 < 0 || w0 < 0 || r1 < r0 || w1 < w0) return null;
+
+        double rate = ((double)(r1 - r0) + (w1 - w0)) / seconds;
+        return rate < (double)long.MaxValue ? (long)rate : null;
+    }
+
     internal ProcessSnapshot Build(Frame frame, Frame? previous,
         Dictionary<ProcessIdentity, ImageInfo> cache, long sequence, CancellationToken token)
     {
@@ -72,8 +83,11 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
             ? Math.Clamp(100d * ticks / interval, 0, 100) : null;
         var summary = new SystemSummary(previous is null ? null :
             Percent(interval - (frame.Idle - previous.Idle)), frame.Memory, frame.Used, frame.Elevated);
+        // CPU time is summed across processors. I/O needs elapsed wall time instead.
+        double seconds = previous?.Timestamp is long start && frame.Timestamp is long end && end > start
+            ? (end - start) / (double)Stopwatch.Frequency : 0;
         var before = previous?.Processes.Where(p => p.Identity.HasValue)
-            .ToDictionary(p => p.Identity!.Value, p => p.CpuTicks);
+            .ToDictionary(p => p.Identity!.Value);
         var active = new HashSet<ProcessIdentity>();
         var rows = new List<ProcessRow>(frame.Processes.Count);
         var parents = frame.Processes.ToDictionary(p => p.Pid);
@@ -82,6 +96,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         {
             token.ThrowIfCancellationRequested();
             double? cpu = null;
+            long? disk = null;
             ImageInfo? image = null;
             MatchResult? match = null;
             bool shared = false;
@@ -112,8 +127,11 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                     match = matcher!.Match(database, new(process.Name, image.Path, image.Signature,
                         state, parent?.Name, hosted, image.Critical));
                 }
-                if (before != null && before.TryGetValue(id, out long last))
-                    cpu = Percent(process.CpuTicks - last);
+                if (before != null && before.TryGetValue(id, out var last))
+                {
+                    cpu = Percent(process.CpuTicks - last.CpuTicks);
+                    if (!image.AccessDenied) disk = TransferRate(last, process, seconds);
+                }
             }
 
             var verification = image?.AccessDenied == true ? VerificationState.AccessDenied
@@ -128,7 +146,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
             rows.Add(new(process.Identity, process.Pid, process.Name, primary?.DisplayName.In(language) ?? process.Name,
                 primary?.Publisher, primary?.Category, primary?.GroupId, primary?.Tags ?? [],
                 cpu, process.PrivateBytes, verification, Summary(verification), decision.Level,
-                primary?.Description.In(language) ?? "", impact, decision.RecommendedAction, canClose));
+                primary?.Description.In(language) ?? "", impact, decision.RecommendedAction, canClose, disk));
         }
         foreach (var old in cache.Keys.Where(key => !active.Contains(key)).ToArray())
             cache.Remove(old);
