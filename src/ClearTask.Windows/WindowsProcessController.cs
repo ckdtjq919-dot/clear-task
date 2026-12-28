@@ -1,0 +1,123 @@
+using System.ComponentModel;
+using ClearTask.Core;
+using static ClearTask.Core.ProcessActionOutcome;
+
+namespace ClearTask.Windows;
+
+internal interface IControlTarget : IDisposable
+{
+    ProcessEvidence Inspect();
+    ProcessActionOutcome? Check();
+    ProcessActionOutcome? RequestClose();
+    ProcessActionOutcome? ForceIfHung();
+    Task<bool> WaitAsync(TimeSpan timeout, CancellationToken cancellation);
+    ProcessActionOutcome RestartExplorer();
+}
+
+public sealed class WindowsProcessController : IProcessController
+{
+    private readonly IProcessDatabase database;
+    private readonly IProcessMatcher matcher;
+    private readonly Func<ProcessIdentity, bool, IControlTarget> open;
+    private readonly TimeSpan timeout;
+    private readonly string language;
+    private readonly SemaphoreSlim gate = new(1);
+    // One short-lived, single-use confirmation per identity, scoped to this controller.
+    private readonly Dictionary<ProcessIdentity, long> pending = [];
+
+    public WindowsProcessController(IProcessDatabase database, IProcessMatcher matcher,
+        string language = "ko", TimeSpan? timeout = null)
+        : this(database, matcher, (id, force) => new ControlTarget(id, force), language, timeout) { }
+
+    internal WindowsProcessController(IProcessDatabase database, IProcessMatcher matcher,
+        Func<ProcessIdentity, bool, IControlTarget> open, string language = "ko", TimeSpan? timeout = null)
+    {
+        this.database = database;
+        this.matcher = matcher;
+        this.open = open;
+        this.language = language;
+        this.timeout = timeout ?? TimeSpan.FromSeconds(5);
+        if (this.timeout <= TimeSpan.Zero || this.timeout > TimeSpan.FromMinutes(1))
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+    }
+
+    public async Task<ProcessActionResult> ExecuteAsync(ProcessActionRequest request, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation).ConfigureAwait(false);
+        try
+        {
+            var outcome = await Task.Run(() => Execute(request, cancellation), cancellation).ConfigureAwait(false);
+            return Result(outcome);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 5) { return Result(AccessDenied); }
+        catch (UnauthorizedAccessException) { return Result(AccessDenied); }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+        {
+            return Result(Failed);
+        }
+        finally { gate.Release(); }
+    }
+
+    private async Task<ProcessActionOutcome> Execute(ProcessActionRequest request, CancellationToken token)
+    {
+        var (id, action, force) = request;
+        foreach (var expired in pending.Where(p => Environment.TickCount64 >= p.Value).Select(p => p.Key).ToArray())
+            pending.Remove(expired);
+        bool confirmed = pending.Remove(id);
+        if (id.ProcessId is 0 or 4 || id.ProcessId == Environment.ProcessId || id.CreationTimeUtcFileTime <= 0 ||
+            action is not (RecommendedAction.Close or RecommendedAction.Restart) ||
+            (force && (!confirmed || action != RecommendedAction.Close)) || database.Errors.Count != 0)
+            return BlockedBySafetyPolicy;
+
+        using var target = open(id, force);
+        if (target.Check() is { } invalid) return invalid;
+        var evidence = target.Inspect(); // Fresh path, SCM, parent and uncached file signature.
+        if (evidence.Path == null || evidence.HostedServices == null ||
+            evidence.Signature.State != SignatureState.ValidOfflineRevocationUnchecked)
+            return BlockedBySafetyPolicy;
+        var match = matcher.Match(database, evidence);
+        if (!ActionPolicy.Allows(id, evidence.ExecutableName, evidence.Critical,
+            evidence.HostedServices.Count > 1, match, action)) return BlockedBySafetyPolicy;
+
+        token.ThrowIfCancellationRequested();
+        if (target.Check() is { } changed) return changed;
+        if (action == RecommendedAction.Restart)
+        {
+            if (!evidence.Signature.IsMicrosoftSigned || !string.Equals(evidence.Path,
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                StringComparison.OrdinalIgnoreCase)) return BlockedBySafetyPolicy;
+            return target.RestartExplorer();
+        }
+
+        if (force)
+        {
+            if (target.ForceIfHung() is { } error) return error;
+            return await target.WaitAsync(timeout, CancellationToken.None).ConfigureAwait(false)
+                ? TerminatedForced : Failed;
+        }
+
+        if (target.RequestClose() is { } failure) return failure;
+        if (await target.WaitAsync(timeout, token).ConfigureAwait(false)) return ClosedGracefully;
+        token.ThrowIfCancellationRequested();
+        if (target.Check() is { } stale) return stale;
+        pending[id] = Environment.TickCount64 + 60_000;
+        return StillRunningNeedsForceConfirm;
+    }
+
+    private ProcessActionResult Result(ProcessActionOutcome outcome)
+    {
+        var (ko, en) = outcome switch
+        {
+            ClosedGracefully => ("프로그램이 정상적으로 종료됐습니다.", "The app closed normally."),
+            TerminatedForced => ("프로그램을 강제 종료했습니다.", "The app was forcibly closed."),
+            Restarted => ("Windows 탐색기를 다시 시작했습니다.", "Windows Explorer restarted."),
+            StillRunningNeedsForceConfirm => ("아직 실행 중입니다. 저장 창을 확인하세요. 응답이 없을 때만 강제 종료를 다시 확인하세요. 저장하지 않은 내용이 사라질 수 있습니다.",
+                "Still running. Check for save prompts. Confirm force close only if unresponsive. Unsaved work may be lost."),
+            BlockedBySafetyPolicy => ("안전 조건을 충족하지 않아 작업을 차단했습니다.", "Safety checks blocked this action."),
+            ProcessExitedOrReused => ("프로그램이 종료됐거나 다른 프로세스로 바뀌었습니다.", "The process exited or its ID was reused."),
+            AccessDenied => ("이 프로그램을 제어할 권한이 없습니다.", "Access to this process was denied."),
+            _ => ("작업 완료를 확인할 수 없습니다.", "The action could not be confirmed.")
+        };
+        return new(outcome, ProcessRules.Text(language, ko, en));
+    }
+}

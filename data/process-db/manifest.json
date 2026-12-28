@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "dataVersion": "0.2.0",
+  "updatedAt": "2026-12-28",
+  "defaultLocale": "ko",
+  "supportedLocales": ["ko", "en"],
+  "allowedEnvVars": [
+    "%SystemRoot%",
+    "%ProgramFiles%",
+    "%ProgramFiles(x86)%",
+    "%ProgramData%",
+    "%LocalAppData%",
+    "%AppData%"
+  ],
+  "datasets": [
+    {
+      "id": "windows-system",
+      "path": "windows/system.json",
+      "description": "Windows 핵심·시스템·보안 실행 파일 (Windows 11 실환경 서명 검증 완료)",
+      "priority": 10
+    },
+    {
+      "id": "windows-services",
+      "path": "windows/services.json",
+      "description": "svchost.exe 호스트 내부 Windows SCM 서비스 규칙 (Windows 11 실환경 검증 완료)",
+      "priority": 20
+    },
+    {
+      "id": "applications-common",
+      "path": "applications/common.json",
+      "description": "대표 브라우저·메신저·런처 앱 (Windows 11 실환경 서명 검증 완료)",
+      "priority": 30
+    },
+    {
+      "id": "korea-banking-security",
+      "path": "korea/banking-security.json",
+      "description": "한국 금융·관공서 보안 모듈 초안 (실제 설치 바이너리 서명 검증 전까지 draft 상태 유지)",
+      "priority": 40
+    }
+  ]
+}

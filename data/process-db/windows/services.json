@@ -1,0 +1,414 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": "1.0.0",
+  "entries": [
+    {
+      "id": "windows.service.wuauserv",
+      "displayName": { "ko": "Windows 업데이트", "en": "Windows Update" },
+      "description": { "ko": "Windows 보안 패치와 기능 업데이트를 확인하고 다운로드·설치합니다.", "en": "Checks for, downloads, and installs Windows updates." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "service", "update"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["wuauserv"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "진행 중인 Windows 업데이트 다운로드나 설치가 중단될 수 있습니다.", "en": "Ongoing Windows update downloads or installations may be interrupted." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.dosvc",
+      "displayName": { "ko": "Windows 업데이트 전송 최적화", "en": "Delivery Optimization" },
+      "description": { "ko": "Windows 업데이트 및 Store 앱 다운로드 속도를 높이기 위해 백그라운드 전송을 관리합니다.", "en": "Manages background delivery for Windows updates and Microsoft Store apps." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "service", "update", "network"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["DoSvc"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "업데이트나 Store 앱 다운로드가 일시 중단될 수 있으며 곧 다시 실행됩니다.", "en": "Update or Store downloads may pause until the service restarts." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.audiosrv",
+      "displayName": { "ko": "Windows 오디오 서비스", "en": "Windows Audio" },
+      "description": { "ko": "PC의 스피커, 헤드셋, 마이크 소리 입출력을 관리합니다.", "en": "Manages audio output and microphone input for Windows apps." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.audio",
+      "tags": ["windows", "service", "audio"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Audiosrv", "AudioEndpointBuilder"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "PC 소리와 마이크가 즉시 멈출 수 있습니다.", "en": "System audio output and microphone input will stop." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.dnscache",
+      "displayName": { "ko": "DNS 클라이언트 (웹 주소 변환)", "en": "DNS Client" },
+      "description": { "ko": "웹사이트 주소를 실제 인터넷 IP로 변환하고 기억해 웹 로딩을 빠르게 합니다.", "en": "Resolves and caches domain names for internet connections." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.network",
+      "tags": ["windows", "service", "network", "dns"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Dnscache"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "웹사이트 접속과 인터넷 통신에 장애가 발생할 수 있습니다.", "en": "Web browsing and domain name resolution may fail." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.dhcp",
+      "displayName": { "ko": "DHCP 클라이언트 (IP 주소 자동 할당)", "en": "DHCP Client" },
+      "description": { "ko": "공유기나 네트워크로부터 PC의 인터넷 IP 주소를 자동으로 받아 유지합니다.", "en": "Automatically obtains and renews IP addresses for network adapters." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.network",
+      "tags": ["windows", "service", "network", "ip"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Dhcp"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "와이파이·유선 인터넷 연결이 끊길 수 있습니다.", "en": "Wi-Fi or Ethernet internet connectivity may drop." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.bfe",
+      "displayName": { "ko": "Windows 방화벽 필터링 엔진", "en": "Base Filtering Engine" },
+      "description": { "ko": "Windows 방화벽과 네트워크 보안 규칙을 적용하는 핵심 보안 서비스입니다.", "en": "Manages Windows Firewall and IPsec network security policies." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.security",
+      "tags": ["windows", "service", "firewall", "security"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["BFE"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "방화벽 보호와 일부 네트워크 연결이 중단됩니다.", "en": "Firewall protection and dependent network services will stop." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.eventlog",
+      "displayName": { "ko": "Windows 이벤트 로그", "en": "Windows Event Log" },
+      "description": { "ko": "시스템 오류, 보안 이벤트, 앱 실행 기록을 저장해 문제 해결을 돕습니다.", "en": "Records system, security, and application diagnostic events." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.services",
+      "tags": ["windows", "service", "logging"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["EventLog"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "오류 기록과 보안 감사가 중단되며 시스템 진단 기능이 동작하지 않습니다.", "en": "System diagnostics and security event auditing stop working." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.sysmain",
+      "displayName": { "ko": "SysMain (앱 빠른 실행 캐시)", "en": "SysMain (Superfetch)" },
+      "description": { "ko": "자주 쓰는 프로그램을 메모리에 미리 준비해 실행 속도를 높이는 서비스입니다. 부팅 직후 디스크를 잠시 많이 쓸 수 있습니다.", "en": "Preloads frequently used apps into memory to speed up launches." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.performance",
+      "tags": ["windows", "service", "disk", "cache"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["SysMain"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "시스템에는 큰 문제가 없지만 서비스 호스트가 자동 재실행되거나 앱 초기 실행이 약간 느려질 수 있습니다.", "en": "The service may restart automatically and app cold launches can slow slightly." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.bits",
+      "displayName": { "ko": "백그라운드 파일 전송 (BITS)", "en": "Background Intelligent Transfer Service" },
+      "description": { "ko": "네트워크 여유 대역폭을 활용해 Windows 업데이트와 앱 파일을 백그라운드에서 안전하게 내려받습니다.", "en": "Downloads updates and files in the background using idle network bandwidth." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "service", "update", "network"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["BITS"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "진행 중인 백그라운드 업데이트 다운로드가 일시 중지됩니다.", "en": "Background update downloads will pause." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.usosvc",
+      "displayName": { "ko": "업데이트 예약 조율 서비스", "en": "Update Orchestrator Service" },
+      "description": { "ko": "Windows 업데이트 확인, 다운로드, 재부팅 일정을 조율하는 관리 서비스입니다.", "en": "Coordinates Windows Update checks, downloads, and restart schedules." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "service", "update"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["UsoSvc"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "예약된 업데이트 점검이 중단되며 시스템이 다시 시작할 수 있습니다.", "en": "Scheduled update orchestration pauses and may restart." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.themes",
+      "displayName": { "ko": "Windows 테마 및 화면 스타일", "en": "Themes" },
+      "description": { "ko": "다크 모드, 창 색상, 바탕화면 테마 같은 시각적 스타일을 유지합니다.", "en": "Manages desktop themes, dark mode, and visual styling." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.desktop",
+      "tags": ["windows", "service", "theme", "ui"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Themes"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "창 디자인과 테마가 일시적으로 깨질 수 있습니다.", "en": "Window visual themes may temporarily break." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.nlasvc",
+      "displayName": { "ko": "네트워크 연결 상태 감지", "en": "Network Location Awareness" },
+      "description": { "ko": "와이파이·유선 인터넷 연결 여부와 공용/개인 네트워크 상태를 앱에 알려줍니다.", "en": "Detects network changes and reports connectivity status to Windows and apps." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.network",
+      "tags": ["windows", "service", "network"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["NlaSvc"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "인터넷 연결 아이콘이 오프라인으로 표시되거나 일부 앱이 네트워크를 인식하지 못할 수 있습니다.", "en": "Apps and Windows may fail to detect active network connectivity." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.spooler",
+      "displayName": { "ko": "인쇄 스풀러 서비스", "en": "Print Spooler Service" },
+      "description": { "ko": "프린터 대기열과 인쇄 작업을 백그라운드에서 처리하는 서비스입니다.", "en": "Handles print queues and printer communication." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.print",
+      "tags": ["windows", "service", "printer"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["spoolsv.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\spoolsv.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Spooler"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "진행 중인 문서 인쇄가 중단되며 프린터를 잠시 사용할 수 없습니다.", "en": "Active print jobs stop until the service restarts." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.wsearch",
+      "displayName": { "ko": "Windows 검색 서비스", "en": "Windows Search Service" },
+      "description": { "ko": "파일과 설정 검색을 빠르게 하기 위해 백그라운드 인덱싱을 실행합니다.", "en": "Provides content indexing and fast file search across Windows." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.search",
+      "tags": ["windows", "service", "search", "disk"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["SearchIndexer.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\SearchIndexer.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["WSearch"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "시작 메뉴 및 파일 탐색기 검색 속도가 느려지며 곧 자동 재시작됩니다.", "en": "Windows Search slows briefly until restarted." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.windefend",
+      "displayName": { "ko": "Microsoft Defender 백신 서비스", "en": "Microsoft Defender Antivirus Service" },
+      "description": { "ko": "악성코드와 바이러스로부터 PC를 실시간 보호하는 핵심 보안 서비스입니다.", "en": "Core real-time malware protection service in Windows." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.defender",
+      "tags": ["windows", "service", "security", "antivirus", "protected"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["MsMpEng.exe"],
+        "pathGlobs": [
+          "%ProgramData%\\Microsoft\\Windows Defender\\Platform\\*\\MsMpEng.exe",
+          "%ProgramFiles%\\Windows Defender\\MsMpEng.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "optional",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["WinDefend"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "Windows 보안 보호(PPL)로 잠겨 있어 종료할 수 없으며 실시간 백신 보호를 담당합니다.", "en": "Protected security service providing real-time antivirus defense." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    }
+  ]
+}

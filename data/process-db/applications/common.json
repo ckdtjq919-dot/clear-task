@@ -1,0 +1,257 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": "1.0.0",
+  "entries": [
+    {
+      "id": "app.browser.chrome",
+      "displayName": { "ko": "Google Chrome 브라우저", "en": "Google Chrome" },
+      "description": { "ko": "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리 사용량이 커집니다.", "en": "Web browser; memory usage grows with open tabs and extensions." },
+      "category": "browser",
+      "publisher": "Google LLC",
+      "groupId": "app.chrome",
+      "tags": ["browser", "web", "multi-process"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["chrome.exe"],
+        "pathGlobs": [
+          "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
+          "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
+          "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Google LLC"], "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.", "en": "Open Chrome tabs and unsaved web form inputs may be lost." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "app.browser.edge",
+      "displayName": { "ko": "Microsoft Edge 브라우저", "en": "Microsoft Edge" },
+      "description": { "ko": "Windows 기본 웹 브라우저입니다. 빠른 시작 옵션이 켜져 있으면 창을 닫아도 백그라운드에 남아 있을 수 있습니다.", "en": "Default Windows web browser; may stay in background if Startup Boost is enabled." },
+      "category": "browser",
+      "publisher": "Microsoft Corporation",
+      "groupId": "app.edge",
+      "tags": ["browser", "web", "multi-process"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["msedge.exe"],
+        "pathGlobs": [
+          "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe",
+          "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Corporation"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "열려 있는 Edge 탭과 저장하지 않은 입력 내용이 닫힐 수 있습니다.", "en": "Open Edge tabs and unsaved form data may be lost." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "app.utility.edge-webview2",
+      "displayName": { "ko": "Microsoft Edge WebView2 (앱 내 웹 화면)", "en": "Microsoft Edge WebView2" },
+      "description": { "ko": "Windows 위젯, Office, 여러 데스크톱 앱 안에서 웹 화면을 띄워 주는 공용 엔진입니다.", "en": "Shared embedded web rendering engine used by Windows widgets and desktop apps." },
+      "category": "utility",
+      "publisher": "Microsoft Corporation",
+      "groupId": "app.webview2",
+      "tags": ["runtime", "webview", "multi-process"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["msedgewebview2.exe"],
+        "pathGlobs": [
+          "%ProgramFiles(x86)%\\Microsoft\\EdgeWebView\\Application\\*\\msedgewebview2.exe",
+          "%ProgramFiles%\\Microsoft\\EdgeWebView\\Application\\*\\msedgewebview2.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Corporation"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "이 엔진을 쓰는 위젯이나 데스크톱 앱 화면이 하얗게 변하거나 다시 로딩될 수 있습니다.", "en": "Apps or widgets relying on WebView2 may blank out or reload." },
+        "action": "close",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "app.communication.kakaotalk",
+      "displayName": { "ko": "카카오톡", "en": "KakaoTalk" },
+      "description": { "ko": "PC용 카카오톡 메신저입니다. 창을 닫아도 트레이에 상주하며 메시지를 수신합니다.", "en": "KakaoTalk desktop messenger running in the foreground or system tray." },
+      "category": "communication",
+      "publisher": "Kakao Corp.",
+      "groupId": "app.kakaotalk",
+      "tags": ["messenger", "korea", "tray"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["KakaoTalk.exe"],
+        "pathGlobs": [
+          "%ProgramFiles(x86)%\\Kakao\\KakaoTalk\\KakaoTalk.exe",
+          "%ProgramFiles%\\Kakao\\KakaoTalk\\KakaoTalk.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Kakao Corp."], "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "safe",
+        "impact": { "ko": "카카오톡이 종료되어 PC 알림을 받지 않게 됩니다. 전송 중인 파일이 있다면 중단됩니다.", "en": "Closes KakaoTalk and stops desktop notifications; active file transfers will stop." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "app.communication.discord",
+      "displayName": { "ko": "Discord", "en": "Discord" },
+      "description": { "ko": "음성·채팅 메신저입니다. 통화나 화면 공유가 없어도 백그라운드에서 메모리를 점유할 수 있습니다.", "en": "Voice and text chat app; may hold memory in the background." },
+      "category": "communication",
+      "publisher": "Discord Inc.",
+      "groupId": "app.discord",
+      "tags": ["messenger", "voice", "multi-process"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["Discord.exe"],
+        "pathGlobs": ["%LocalAppData%\\Discord\\app-*\\Discord.exe"],
+        "signature": { "required": true, "signerCNs": ["Discord Inc."], "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "safe",
+        "impact": { "ko": "Discord 앱과 참여 중인 음성 통화가 종료됩니다.", "en": "Closes Discord and disconnects active voice channels." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "app.launcher.steam",
+      "displayName": { "ko": "Steam 게임 런처", "en": "Steam Client" },
+      "description": { "ko": "게임 실행·다운로드·자동 업데이트를 관리하는 Steam 런처입니다. 게임을 하지 않을 때는 꺼 두어도 괜찮습니다.", "en": "Steam game launcher and updater; safe to close when not gaming." },
+      "category": "launcher",
+      "publisher": "Valve Corp.",
+      "groupId": "app.steam",
+      "tags": ["gaming", "launcher", "tray"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["steam.exe"],
+        "pathGlobs": [
+          "%ProgramFiles(x86)%\\Steam\\steam.exe",
+          "%ProgramFiles%\\Steam\\steam.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Valve Corp."], "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "Steam과 게임 다운로드가 중지되며, Steam으로 실행 중인 게임이 닫힐 수 있습니다.", "en": "Stops Steam downloads and may close running Steam games." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "app.utility.onedrive",
+      "displayName": { "ko": "Microsoft OneDrive (클라우드 동기화)", "en": "Microsoft OneDrive" },
+      "description": { "ko": "바탕화면·문서 폴더의 파일을 Microsoft 클라우드에 자동 백업하고 동기화합니다. 파일이 많을 때 디스크·네트워크를 쓸 수 있습니다.", "en": "Syncs and backs up files to Microsoft OneDrive cloud storage." },
+      "category": "utility",
+      "publisher": "Microsoft Corporation",
+      "groupId": "app.onedrive",
+      "tags": ["cloud", "sync", "tray"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["OneDrive.exe"],
+        "pathGlobs": [
+          "%ProgramFiles%\\Microsoft OneDrive\\OneDrive.exe",
+          "%ProgramFiles(x86)%\\Microsoft OneDrive\\OneDrive.exe",
+          "%LocalAppData%\\Microsoft\\OneDrive\\OneDrive.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Corporation"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "safe",
+        "impact": { "ko": "클라우드 파일 자동 동기화가 일시 중지됩니다. 나중에 OneDrive를 다시 켜면 이어서 동기화됩니다.", "en": "Pauses cloud file syncing until OneDrive is opened again." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "app.utility.vscode",
+      "displayName": { "ko": "Visual Studio Code", "en": "Visual Studio Code" },
+      "description": { "ko": "코드 및 텍스트 편집기입니다. 여러 창이나 확장 프로그램을 띄우면 메모리를 많이 쓸 수 있습니다.", "en": "Code editor; memory usage scales with extensions and open workspaces." },
+      "category": "utility",
+      "publisher": "Microsoft Corporation",
+      "groupId": "app.vscode",
+      "tags": ["developer", "editor", "multi-process"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["Code.exe"],
+        "pathGlobs": [
+          "%LocalAppData%\\Programs\\Microsoft VS Code\\Code.exe",
+          "%ProgramFiles%\\Microsoft VS Code\\Code.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Corporation"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "열려 있는 VS Code 창과 저장하지 않은 코드 편집 내용이 닫힐 수 있습니다.", "en": "Open VS Code windows and unsaved file edits may be closed." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "app.utility.nodejs",
+      "displayName": { "ko": "Node.js 런타임", "en": "Node.js Runtime" },
+      "description": { "ko": "개발 서버, 빌드 도구, 또는 JavaScript 기반 도구를 실행하는 런타임입니다.", "en": "JavaScript runtime executing dev servers, scripts, or CLI tools." },
+      "category": "utility",
+      "publisher": "OpenJS Foundation",
+      "groupId": "app.nodejs",
+      "tags": ["developer", "runtime"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["node.exe"],
+        "pathGlobs": [
+          "%ProgramFiles%\\nodejs\\node.exe",
+          "%ProgramFiles(x86)%\\nodejs\\node.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["OpenJS Foundation"], "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "실행 중인 로컬 개발 서버나 Node.js 기반 백그라운드 작업이 중단됩니다.", "en": "Stops the running Node.js dev server or background script." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    }
+  ]
+}

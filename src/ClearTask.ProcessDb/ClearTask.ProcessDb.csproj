@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ClearTask.Core/ClearTask.Core.csproj" />
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+</Project>

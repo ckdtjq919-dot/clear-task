@@ -21,27 +21,31 @@
 상대 에이전트의 주 담당 디렉토리를 수정해야 할 경우, 직접 덮어쓰지 말고 브랜치/PR 또는 핸드오프 메모로 제안을 남깁니다.
 
 ### 🟣 Antigravity — 아키텍트 · 프론트엔드/UI · 프로세스 DB · 상시 검증자(Verifier)
+- **확정 기술 스택**: **C# + .NET 10 LTS + WPF + Win32 API**
 - **주 담당 경로**:
-  - `README.md`, `AGENTS.md`, `docs/**` (기획, 아키텍처 스펙, ADR, 리스크 분석, 사용자 가이드)
-  - `data/process-db/**` (프로세스 설명 DB JSON 스키마, Windows 기본 프로세스·인기 앱·한국 보안 프로그램 큐레이션 데이터, 안전 등급 정책)
-  - 프론트엔드 / UI 레이어 (확정 스택에 따라 `src/ui/**` 또는 `ui/**`, `src/ClearTask.UI/**` 등 UI 전용 디렉토리)
+  - `README.md`, `AGENTS.md`, `docs/**` (기획, 아키텍처 스펙, UI 스펙, ADR, 리스크 분석, 사용자 가이드)
+  - `data/process-db/**` (프로세스 설명 DB JSON 스키마 `schema.json`, `manifest.json`, Windows 기본 프로세스·인기 앱·한국 보안 프로그램 큐레이션 데이터, 안전 등급 정책)
+  - `src/ClearTask.App/**` (WPF 프론트엔드 진입점, Views, ViewModels, Controls, Converters, Themes, Resources)
 - **주요 책임**:
-  - 비전문가 친화적 프론트엔드/UI 설계·구현 및 한국어 UX 카피라이팅
-  - 프로세스 DB 스키마(`schema.json`) 및 4단계 안전 등급 판정 정책 정의
+  - 비전문가 친화적 WPF 프론트엔드/UI 설계·구현 및 한국어 UX 카피라이팅 (`docs/UI_SPEC.md` 기준)
+  - 프로세스 DB 스키마(`data/process-db/schema.json`) 및 4단계 안전 등급 판정 정책 정의
   - **Codex(GPT) 산출물 상시 검증(Verification Gate)**: Codex의 설계 제안, 코드 변경, Windows API 구현, 안전 종료 로직, 테스트 결과를 매 단계마다 보안·안전성·경량성·스펙 일치 관점에서 검증 및 피드백
   - GitHub 이슈·PR 정리, 릴리즈 노트 및 오픈소스 문서 관리
 
 ### 🟢 Codex — 코어/백엔드 엔진 · Windows 시스템 API · 빌드/테스트
 - **주 담당 경로**:
-  - 코어 / 백엔드 레이어 (확정 스택에 따라 `src/core/**` 또는 `src-tauri/**`, `src/ClearTask.Core/**` 등 UI와 분리된 엔진 디렉토리)
-  - `tests/**` (코어 엔진, 매칭, 안전 등급 판정, 종료 정책 단위·통합 테스트)
-  - `.github/workflows/**`, 코어 빌드 설정 파일 (`Cargo.toml`, `*.csproj` 등)
+  - 솔루션/빌드 루트 설정 (`ClearTask.sln`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`)
+  - `src/ClearTask.Core/**` (2-Tier 불변 DTO `ProcessRow`/`ProcessDetail`/`SystemSummary`, 인터페이스 `IProcessFeed`/`IProcessDetailProvider`, Enum, 안전 정책)
+  - `src/ClearTask.Windows/**` (저부하 Win32 수집기, CPU/RAM 측정, 경로·부모 PID·SCM 서비스 조회, 오프라인 Authenticode 검증, 안전 종료 제어)
+  - `src/ClearTask.ProcessDb/**` (`data/process-db/**` 스키마 검증·로딩·매칭·캐싱 엔진)
+  - `tests/**` (코어 엔진, 매칭, 안전 등급 판정, 종료 정책 단위·통합·성능 테스트)
+  - `.github/workflows/**` (빌드, 테스트, 프로세스 DB 검증 CI)
 - **주요 책임**:
-  - 코어/백엔드와 프론트엔드/UI가 깔끔하게 분리되도록 명확한 IPC/DTO 인터페이스 계약 구현
-  - 저부하 Windows 프로세스 수집기 구현 (`NtQuerySystemInformation`, `PDH`, `GetProcessMemoryInfo`, SCM 서비스 매핑 등)
-  - 프로세스 메타데이터 검증 구현 (실행 경로, `Authenticode` 디지털 서명, 부모 PID, 커맨드라인 파싱 및 PID+생성시각 기반 캐싱)
-  - Antigravity가 정의한 `data/process-db/**` 스키마를 로드·매칭하는 로컬 판별 엔진 구현
-  - 안전한 종료 흐름 구현 (`IsProcessCritical` 잠금, `WM_CLOSE` 우선 시도, 응답 없을 때만 확인 후 `TerminateProcess`, `ACCESS_DENIED`/PPL 예외 처리)
+  - 코어/백엔드와 WPF UI가 깔끔하게 분리되도록 2-Tier DTO 계약 구현 (ViewModel은 `ClearTask.Core` 계약만 참조)
+  - 저부하 Windows 프로세스 수집기 구현 (`NtQuerySystemInformation`, `PDH`, `GetProcessMemoryInfo`, `EnumServicesStatusExW` 등)
+  - 프로세스 메타데이터 검증 구현 (`ProcessIdentity(PID + CreationTimeUtcFileTime)`, 실행 경로 Glob, 오프라인 `Authenticode` 서명, 부모 PID, 커맨드라인 파싱 및 캐싱)
+  - `data/process-db/schema.json` 계약을 로드·매칭하는 로컬 판별 엔진 구현
+  - 안전한 종료 흐름 구현 (`IsProcessCritical` Fail-Closed 잠금, `WM_CLOSE` 우선 시도, 응답 없을 때만 재확인 후 `TerminateProcess`, `ACCESS_DENIED`/PPL 예외 처리)
   - 빌드 검증, 정적 분석, 자동 테스트 통과 확인 후 **Antigravity 검증용 핸드오프 제공**
 
 ---
@@ -52,9 +56,12 @@
 
 1. **파일명 단독 매칭 금지 (악성코드 사칭 방지)**
    - `svchost.exe` 같은 시스템 프로세스 이름만으로 "안전/필수 시스템"을 판정하지 않습니다.
-   - 반드시 **실행 경로 + 디지털 서명(Authenticode) + 부모 PID**를 함께 검증하고, 불일치 시 경고 상태로 표시합니다.
-2. **핵심 시스템 프로세스 종료 잠금**
-   - `IsProcessCritical`이 참이거나 🔴 절대 금지 등급 프로세스(`csrss.exe`, `lsass.exe`, `wininit.exe`, `smss.exe` 등)는 UI와 백엔드 양쪽에서 종료 동작을 차단합니다.
+   - 반드시 **실행 경로 + 디지털 서명(Authenticode) + (핵심 시스템 규칙의 경우) 부모 PID**를 함께 검증하고, 불일치 시 `Mismatch` 경고와 불일치 사유를 표시합니다.
+   - 오프라인 서명 검증 시 로컬 신뢰 체인과 파일 변조는 검증하되 온라인 CRL/OCSP 조회만 생략하여, 정상 서명 서드파티 앱이 대거 `Partial`로 떨어지지 않도록 **"서명 유효(오프라인/폐기 미확인)"** 상태를 정확히 구분합니다.
+2. **안전 등급 통일 및 핵심 시스템 프로세스 종료 잠금**
+   - 안전 등급 enum은 전 계층(DB·Core·UI)에서 **`safe` / `caution` / `discouraged` / `forbidden`** 4단계로 통일합니다. (미등록은 `null` → "정보 없음(확인 필요)")
+   - `IsProcessCritical`이 참이거나 확인에 실패한 경우, 또는 `forbidden` 등급(`csrss.exe`, `lsass.exe`, `wininit.exe`, `smss.exe` 등)은 UI와 백엔드 양쪽에서 종료 동작을 차단합니다.
+   - `action == "none"`인 항목은 종료 불가(`CanClose = false`)이며 `requiresConfirmation`과 모순되지 않도록 스키마와 CI에서 일관성을 검증합니다.
    - 일반 GUI 앱 종료는 반드시 `WM_CLOSE`를 먼저 시도하고, 응답 없음 시에만 사용자 재확인 후 `TerminateProcess`를 호출합니다.
 3. **경량성 원칙 (리소스 역설 방지)**
    - Electron 같은 무거운 런타임 번들은 지양합니다.
@@ -91,13 +98,14 @@
 
 ## 5. 로드맵 및 병렬 작업 계획
 
-### Phase 0 — 기술 스택 및 스키마 확정 (현재 단계)
-- **Codex**: Windows 경량 앱 기술 스택 비교 및 1안 추천 (`Rust + Tauri` vs `C# WinUI 3 / WPF` — **코어/UI 분리 용이성 포함**), 폴더 구조 및 코어↔UI 인터페이스 초안 제안
-- **Antigravity**: Codex 제안 검증 후 사용자와 기술 스택 확정 → `data/process-db/schema.json` 스키마 및 초기 프로세스 DB, UI 와이어프레임/컴포넌트 구조 설계
+### Phase 0 — 기술 스택 및 스키마 확정 (확정 완료 · 보완 반영 중)
+- **확정 스택**: `C# + .NET 10 LTS + WPF + Win32 API`
+- **Codex**: `docs/CODEX_PHASE_0.md` 5개 검증 피드백 반영(2-Tier DTO, 오프라인 서명, 경로 Glob, 부모 예외, `action` 일관성)
+- **Antigravity**: `data/process-db/schema.json`, `manifest.json`, 초기 프로세스 DB(`windows/`, `applications/`, `korea/`), `docs/UI_SPEC.md` 작성
 
 ### Phase 1 — MVP 코어 & UI 구현 (읽기 전용 모니터링 + 설명 표시)
-- **Codex**: 프로세스 열거, CPU/RAM 측정, 경로·서명·서비스(`svchost`) 파싱, 로컬 DB 매칭 엔진 및 UI용 API/IPC 구현
-- **Antigravity**: Codex 코어 구현 검증 + 프로세스 목록/역할 번역/4단계 안전 배지 프론트엔드 UI 구현 + 프로세스 DB 확장
+- **Codex**: 솔루션/빌드 설정, `ClearTask.Core` 2-Tier DTO·안전 정책, `ClearTask.Windows` 수집기·서명·서비스 파싱, `ClearTask.ProcessDb` 로컬 매칭 엔진 및 테스트 구현
+- **Antigravity**: Codex 코어 구현 검증 + `src/ClearTask.App` WPF 메인 화면·검색/필터·4단계 안전 배지·상세 패널 구현 + 프로세스 DB 확장
 
 ### Phase 2 — 안전한 작업 제어 및 요약 대시보드
 - **Codex**: `WM_CLOSE` 우선 종료 / Critical 잠금 / `explorer.exe` 재시작 액션 / UAC 선택적 권한 상승 / 앱 단위 그룹화 코어 구현
@@ -105,13 +113,11 @@
 
 ---
 
-## 6. Codex를 위한 첫 번째 핸드오프 (Start Here)
+## 6. 현재 활성 핸드오프 (Phase 0 마감 → Phase 1-A 착수)
 
-> **Codex에게**: 이 파일(`AGENTS.md`)과 `README.md`, `docs/POTENTIAL_ISSUES.md`를 읽었다면 아래 1단계부터 시작해 주세요. (사용자 및 Antigravity 검증·승인 전까지 대규모 스캐폴딩 코드는 아직 커밋하지 말고 제안부터 공유합니다.)
-
-1. **기술 스택 추천안 작성**:
-   - Windows 10/11 환경에서 Win32 API 접근성, 경량성(RAM < 80MB), **백엔드(Codex)와 프론트엔드/UI(Antigravity)의 깔끔한 분리**, 오픈소스 기여 용이성 기준으로 **`Rust + Tauri`** vs **`C# (.NET 8 / WPF 또는 WinUI 3)`**(또는 더 나은 대안) 중 추천안 1개와 근거를 제시해 주세요.
-2. **초기 디렉토리 구조 및 코어↔UI 경계 제안**:
-   - 위 추천 스택 기준으로 코어 디렉토리(Codex 담당), UI 디렉토리(Antigravity 담당), `tests/`, `data/process-db/`가 충돌 없이 어떻게 분리·연결될지 트리 구조와 기본 DTO/IPC 계약 초안을 제안해 주세요.
-3. **Antigravity에 필요한 인터페이스 요구사항 전달**:
-   - 프로세스 매칭 엔진을 구현할 때 `data/process-db/schema.json`에 꼭 들어가야 할 필드(예: 경로 glob/정규식, 서명자 CN, 서비스명 매칭 키 등)가 있다면 함께 제안해 주세요.
+- **Codex**:
+  1. `chore/codex-phase-0-proposal`의 `docs/CODEX_PHASE_0.md`에 Antigravity 검증 피드백 5건 반영
+  2. `feat/codex-phase-1a-core` 브랜치에서 `ClearTask.sln`, `ClearTask.Core`, `ClearTask.Windows`, 단위 테스트 구현 및 핸드오프
+- **Antigravity**:
+  1. `data/agy-phase-0-db-and-ui-spec` 브랜치에서 `data/process-db/schema.json` + 초기 검증 DB + `docs/UI_SPEC.md` 작성 및 검증 완료
+  2. Codex `feat/codex-phase-1a-core` 검증 통과 즉시 `src/ClearTask.App` WPF UI 구현 착수
