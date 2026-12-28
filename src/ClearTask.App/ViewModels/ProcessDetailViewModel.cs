@@ -8,7 +8,10 @@ public sealed class ProcessDetailViewModel : ObservableObject
     private ProcessItemViewModel? item;
     private ProcessDetail? detail;
     private bool isLoading;
+    private bool isExecutingAction;
     private string? statusMessage;
+    private string? actionStatusMessage;
+    private bool actionStatusIsWarning;
 
     public ProcessItemViewModel? Item
     {
@@ -28,10 +31,32 @@ public sealed class ProcessDetailViewModel : ObservableObject
         private set => SetProperty(ref isLoading, value);
     }
 
+    public bool IsExecutingAction
+    {
+        get => isExecutingAction;
+        private set
+        {
+            if (SetProperty(ref isExecutingAction, value))
+                OnPropertyChanged(nameof(IsActionEnabled));
+        }
+    }
+
     public string? StatusMessage
     {
         get => statusMessage;
         private set => SetProperty(ref statusMessage, value);
+    }
+
+    public string? ActionStatusMessage
+    {
+        get => actionStatusMessage;
+        private set => SetProperty(ref actionStatusMessage, value);
+    }
+
+    public bool ActionStatusIsWarning
+    {
+        get => actionStatusIsWarning;
+        private set => SetProperty(ref actionStatusIsWarning, value);
     }
 
     public bool HasSelection => item is not null;
@@ -134,23 +159,40 @@ public sealed class ProcessDetailViewModel : ObservableObject
         {
             if (item is null)
                 return "작업 제어 불가";
+            if (isExecutingAction)
+                return "안전 검증 및 실행 중...";
+            if (item.IsGroupRow)
+                return "묶음 행은 개별 펼치기 후 제어";
             if (item.Level == SafetyLevel.Forbidden || detail?.IsCritical == true || item.RecommendedAction == RecommendedAction.None)
-                return "종료 잠금됨";
+                return "🔒 종료 잠금됨";
+            if (!item.CanClose)
+                return "🔒 제어 비활성 (읽기 전용/미검증)";
             return item.RecommendedAction == RecommendedAction.Restart
-                ? "탐색기 재시작 (Phase 2 예정)"
-                : "안전 종료 (Phase 2 예정)";
+                ? "🔄 탐색기 재시작"
+                : "🛑 안전하게 닫기";
         }
     }
 
-    public bool IsActionEnabled => item?.CanClose == true;
+    public bool IsActionEnabled => !isExecutingAction && item is { CanClose: true, IsGroupRow: false, Identity: not null };
 
     public void BeginLoading(ProcessItemViewModel? selected)
     {
         Item = selected;
         Detail = null;
         StatusMessage = null;
+        ActionStatusMessage = null;
+        ActionStatusIsWarning = false;
         IsLoading = selected?.Identity is not null;
         NotifyAllComputed();
+    }
+
+    public void SetActionProgress(bool executing, string? message = null, bool isWarning = false)
+    {
+        IsExecutingAction = executing;
+        ActionStatusMessage = message;
+        ActionStatusIsWarning = isWarning;
+        OnPropertyChanged(nameof(ActionButtonLabel));
+        OnPropertyChanged(nameof(IsActionEnabled));
     }
 
     public void ApplyDetail(ProcessDetail? loaded, string? fallbackMessage = null)

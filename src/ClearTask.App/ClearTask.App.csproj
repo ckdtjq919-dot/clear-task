@@ -1,16 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <PlatformTarget>x64</PlatformTarget>
     <UseWPF>true</UseWPF>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>ClearTask.App</RootNamespace>
     <AssemblyName>ClearTask</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ClearTask.Core/ClearTask.Core.csproj" />
+    <ProjectReference Include="../ClearTask.ProcessDb/ClearTask.ProcessDb.csproj" />
+    <ProjectReference Include="../ClearTask.Windows/ClearTask.Windows.csproj" />
+    <Content Include="../../data/process-db/**/*.json" Link="process-db/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

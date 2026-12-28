@@ -28,12 +28,35 @@ Windows 기본 작업 관리자는 `svchost.exe`, `RuntimeBroker.exe`, `dwm.exe`
 ## 문서
 
 - [발생 가능한 문제점 및 기술·기획적 리스크 정리](./docs/POTENTIAL_ISSUES.md)
+- [Phase 0 기술 스택 및 아키텍처 설계서](./docs/CODEX_PHASE_0.md)
+- [WPF 프론트엔드 & UX 설계서](./docs/UI_SPEC.md)
+- [멀티 에이전트 협업 가이드](./AGENTS.md)
+- [로컬 프로세스 DB 가이드](./data/process-db/README.md)
+
+---
+
+## 빌드 및 실행 (.NET 10 LTS · Windows x64)
+
+```powershell
+# 솔루션 전체 빌드 및 테스트
+dotnet build ClearTask.sln -c Release
+dotnet test ClearTask.sln -c Release
+
+# ClearTask 실행 (실시간 Windows 모니터링 + 안전 제어)
+dotnet run --project src/ClearTask.App -c Release
+
+# 읽기 전용 모니터링 모드로 실행
+dotnet run --project src/ClearTask.App -c Release -- --read-only
+
+# Mock 데이터로 UI 및 2단계 안전 확인 모달 미리보기
+dotnet run --project src/ClearTask.App -c Release -- --mock
+```
 
 ---
 
 ## 프로젝트 상태
 
-현재 **기획 및 리스크 분석 단계**입니다. 구현에 앞서 Windows 프로세스 분석, 보안 검증, UX, 배포 과정에서 발생할 수 있는 문제점과 대응 전략을 먼저 정리하고 있습니다.
+**MVP 코어 + 오프라인 프로세스 DB(57개 항목) + 안전 제어 컨트롤러 + WPF 프론트엔드 UI**가 `main`에 통합되었으며, GitHub Actions Windows CI에서 자동 빌드·테스트·DB 무결성 검증을 수행합니다.
 
 ---
 

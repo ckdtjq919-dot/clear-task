@@ -13,6 +13,12 @@ public partial class MainWindow : Window
         this.viewModel = viewModel;
         DataContext = viewModel;
 
+        viewModel.SetConfirmationHandler(request =>
+        {
+            var dialog = new ActionConfirmDialog(request) { Owner = this };
+            return dialog.ShowDialog() == true;
+        });
+
         Loaded += OnLoaded;
         Closed += OnClosed;
         StateChanged += OnStateChanged;

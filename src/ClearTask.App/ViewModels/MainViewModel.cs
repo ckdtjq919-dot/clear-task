@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using ClearTask.App.Infrastructure;
+using ClearTask.App.Views;
 using ClearTask.Core;
 
 namespace ClearTask.App.ViewModels;
@@ -28,12 +29,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IProcessFeed feed;
     private readonly IProcessDetailProvider detailProvider;
+    private readonly IProcessController? controller;
     private readonly ObservableCollection<ProcessItemViewModel> processes = [];
     private readonly Dictionary<string, ProcessItemViewModel> index = new(StringComparer.Ordinal);
     private readonly ObservableCollection<ProcessItemViewModel> topConsumers = [];
 
     private CancellationTokenSource? feedCts;
     private CancellationTokenSource? detailCts;
+    private Func<ActionDialogRequest, bool>? confirmationHandler;
     private long lastSequence;
     private ProcessSnapshot? latestSnapshot;
 
@@ -44,6 +47,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool isGroupedByApp = true;
     private bool isPaused;
     private bool isMinimized;
+    private bool isExecutingAction;
     private string totalCpuDisplay = "-";
     private string memorySummaryDisplay = "-";
     private double memoryUsagePercent;
@@ -52,10 +56,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string? feedErrorMessage;
     private string? elevationNoticeMessage;
 
-    public MainViewModel(IProcessFeed feed, IProcessDetailProvider detailProvider)
+    public MainViewModel(
+        IProcessFeed feed,
+        IProcessDetailProvider detailProvider,
+        IProcessController? controller = null,
+        string modeBadgeText = "안전 모니터링 · 제어",
+        string? initialNotice = null)
     {
         this.feed = feed;
         this.detailProvider = detailProvider;
+        this.controller = controller;
+        ModeBadgeText = modeBadgeText;
+        elevationNoticeMessage = initialNotice;
 
         ProcessesView = CollectionViewSource.GetDefaultView(processes);
         ProcessesView.Filter = MatchesFilter;
@@ -66,11 +78,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ToggleGroupingCommand = new RelayCommand(() => IsGroupedByApp = !IsGroupedByApp);
         ExpandGroupCommand = new RelayCommand(ExpandSelectedGroup);
         RequestElevationCommand = new RelayCommand(RequestElevation, () => !IsElevated);
+        ExecuteSelectedActionCommand = new RelayCommand(() => _ = ExecuteSelectedActionAsync(), CanExecuteSelectedAction);
         SelectFilterCommand = new RelayCommand(SelectFilter);
         SelectTopConsumerCommand = new RelayCommand(SelectTopConsumer);
         ClearSearchCommand = new RelayCommand(() => SearchQuery = string.Empty);
     }
 
+    public event Action<bool>? MinimizedChanged;
+
+    public string ModeBadgeText { get; }
     public ICollectionView ProcessesView { get; }
     public ObservableCollection<ProcessItemViewModel> TopConsumers => topConsumers;
     public ProcessDetailViewModel DetailViewModel { get; }
@@ -79,9 +95,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand ToggleGroupingCommand { get; }
     public RelayCommand ExpandGroupCommand { get; }
     public RelayCommand RequestElevationCommand { get; }
+    public RelayCommand ExecuteSelectedActionCommand { get; }
     public RelayCommand SelectFilterCommand { get; }
     public RelayCommand SelectTopConsumerCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
+
+    public void SetConfirmationHandler(Func<ActionDialogRequest, bool> handler) =>
+        confirmationHandler = handler;
 
     public bool IsGroupedByApp
     {
@@ -111,7 +131,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (SetProperty(ref selectedProcess, value))
+            {
+                ExecuteSelectedActionCommand.RaiseCanExecuteChanged();
                 _ = LoadDetailForSelectionAsync(value);
+            }
         }
     }
 
@@ -171,7 +194,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsMinimized
     {
         get => isMinimized;
-        set => SetProperty(ref isMinimized, value);
+        set
+        {
+            if (SetProperty(ref isMinimized, value))
+                MinimizedChanged?.Invoke(value);
+        }
     }
 
     public string TotalCpuDisplay
@@ -329,7 +356,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         if (selectedProcess is not null)
+        {
             DetailViewModel.RefreshFromItem();
+            ExecuteSelectedActionCommand.RaiseCanExecuteChanged();
+        }
 
         if (structuralChange || topConsumers.Count == 0)
             RefreshFilterView();
@@ -544,6 +574,76 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     private void RefreshFilterView() => ProcessesView.Refresh();
+
+    private bool CanExecuteSelectedAction() =>
+        controller is not null
+        && !isExecutingAction
+        && selectedProcess is { CanClose: true, IsGroupRow: false, Identity: not null }
+        && selectedProcess.RecommendedAction is RecommendedAction.Close or RecommendedAction.Restart;
+
+    private async Task ExecuteSelectedActionAsync()
+    {
+        if (controller is null || isExecutingAction || selectedProcess is not { CanClose: true, IsGroupRow: false, Identity: { } id } item)
+            return;
+
+        var action = item.RecommendedAction;
+        if (action is not (RecommendedAction.Close or RecommendedAction.Restart))
+            return;
+
+        var mode = action == RecommendedAction.Restart
+            ? ActionDialogMode.RestartExplorer
+            : ActionDialogMode.GracefulClose;
+
+        var step1Request = new ActionDialogRequest(
+            mode,
+            item.DisplayName,
+            item.ExecutableName,
+            item.ProcessId,
+            item.Level,
+            item.SafetyBadgeText,
+            item.Impact,
+            DetailViewModel.Detail?.DataLossRisk,
+            DetailViewModel.Detail?.AutoRestart);
+
+        if (confirmationHandler is null || !confirmationHandler(step1Request))
+            return;
+
+        isExecutingAction = true;
+        ExecuteSelectedActionCommand.RaiseCanExecuteChanged();
+        DetailViewModel.SetActionProgress(true, "안전 검증 및 작업 실행 중...", false);
+
+        try
+        {
+            var result = await controller.ExecuteAsync(new ProcessActionRequest(id, action, false), CancellationToken.None).ConfigureAwait(true);
+
+            if (result.Outcome == ProcessActionOutcome.StillRunningNeedsForceConfirm && action == RecommendedAction.Close)
+            {
+                DetailViewModel.SetActionProgress(false, result.Message, true);
+
+                var step2Request = step1Request with { Mode = ActionDialogMode.ForceTerminateAfterTimeout };
+                if (confirmationHandler(step2Request))
+                {
+                    DetailViewModel.SetActionProgress(true, "동일 프로세스 재검증 및 강제 종료 중...", true);
+                    var forced = await controller.ExecuteAsync(new ProcessActionRequest(id, RecommendedAction.Close, true), CancellationToken.None).ConfigureAwait(true);
+                    bool forcedWarn = forced.Outcome is not (ProcessActionOutcome.ClosedGracefully or ProcessActionOutcome.TerminatedForced or ProcessActionOutcome.Restarted);
+                    DetailViewModel.SetActionProgress(false, forced.Message, forcedWarn);
+                }
+                return;
+            }
+
+            bool isWarning = result.Outcome is not (ProcessActionOutcome.ClosedGracefully or ProcessActionOutcome.TerminatedForced or ProcessActionOutcome.Restarted);
+            DetailViewModel.SetActionProgress(false, result.Message, isWarning);
+        }
+        catch (Exception ex)
+        {
+            DetailViewModel.SetActionProgress(false, $"작업 실행 중 오류가 발생했습니다: {ex.Message}", true);
+        }
+        finally
+        {
+            isExecutingAction = false;
+            ExecuteSelectedActionCommand.RaiseCanExecuteChanged();
+        }
+    }
 
     private void TogglePause() => IsPaused = !IsPaused;
 

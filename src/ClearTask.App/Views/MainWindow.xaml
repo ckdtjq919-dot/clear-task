@@ -38,7 +38,7 @@
                             Padding="9,3"
                             Margin="10,0,0,0"
                             VerticalAlignment="Center">
-                        <TextBlock Text="{StaticResource StrPhase1ReadOnlyBadge}"
+                        <TextBlock Text="{Binding ModeBadgeText}"
                                    FontSize="11.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource InfoBannerFgBrush}" />
@@ -558,15 +558,26 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Action Area (Locked in Phase 1) -->
+                            <!-- Action Area (Safe 2-Step Controller) -->
                             <Button Content="{Binding ActionButtonLabel}"
+                                    Command="{Binding DataContext.ExecuteSelectedActionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     IsEnabled="{Binding IsActionEnabled}"
                                     Style="{StaticResource SubtleButtonStyle}"
                                     Padding="14,9"
                                     FontWeight="SemiBold"
-                                    HorizontalAlignment="Stretch" />
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="선택한 프로세스 안전 제어 실행" />
 
-                            <TextBlock Text="{StaticResource StrPhase1ActionNote}"
+                            <Border Visibility="{Binding ActionStatusMessage, Converter={StaticResource HasContentToVisConverter}}"
+                                    Background="{StaticResource InfoBannerBgBrush}"
+                                    BorderBrush="{StaticResource InfoBannerBorderBrush}"
+                                    BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,8,0,0">
+                                <TextBlock Text="{Binding ActionStatusMessage}"
+                                           FontSize="12" Foreground="{StaticResource InfoBannerFgBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <TextBlock Text="{StaticResource StrActionFooterNote}"
                                        FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
                                        TextWrapping="Wrap" Margin="2,8,2,0" />
                         </StackPanel>

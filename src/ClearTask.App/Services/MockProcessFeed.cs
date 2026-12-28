@@ -4,20 +4,20 @@ using ClearTask.Core;
 namespace ClearTask.App.Services;
 
 /// <summary>
-/// Phase 1 UI independent preview feed demonstrating all 4 safety levels,
-/// svchost hosted services, Korean banking modules, AccessDenied, and Mismatch states.
-/// Swap with WindowsProcessFeed in App.xaml.cs once ClearTask.Windows & ClearTask.ProcessDb merge.
+/// Mock preview feed and controller (--mock mode) demonstrating all 4 safety levels,
+/// svchost hosted services, Korean banking modules, AccessDenied, Mismatch, and 2-step close flow.
 /// </summary>
-public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
+public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider, IProcessController
 {
     private static readonly long BaseTicks = new DateTime(2026, 12, 28, 12, 0, 0, DateTimeKind.Utc).ToFileTimeUtc();
 
+    private readonly ProcessIdentity chromeId;
     private readonly Dictionary<ProcessIdentity, ProcessDetail> details;
     private readonly List<ProcessRow> seedRows;
 
     public MockProcessFeed()
     {
-        var chromeId = new ProcessIdentity(4120, BaseTicks + 10);
+        chromeId = new ProcessIdentity(4120, BaseTicks + 10);
         var chromeGpuId = new ProcessIdentity(4188, BaseTicks + 11);
         var chromeTabId = new ProcessIdentity(4312, BaseTicks + 12);
         var defenderId = new ProcessIdentity(2184, BaseTicks + 2);
@@ -36,21 +36,21 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
                 "서명 유효(오프라인/폐기 미확인)", SafetyLevel.Caution,
                 "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리를 많이 씁니다.",
                 "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.",
-                RecommendedAction.Close, false),
+                RecommendedAction.Close, true),
 
             new(chromeGpuId, 4188, "chrome.exe", "Google Chrome 브라우저", "Google LLC", "browser", "app.chrome",
                 ["browser", "web"], 2.6, 510L * 1024 * 1024, VerificationState.Verified,
                 "서명 유효(오프라인/폐기 미확인)", SafetyLevel.Caution,
                 "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리를 많이 씁니다.",
                 "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.",
-                RecommendedAction.Close, false),
+                RecommendedAction.Close, true),
 
             new(chromeTabId, 4312, "chrome.exe", "Google Chrome 브라우저", "Google LLC", "browser", "app.chrome",
                 ["browser", "web"], 1.9, 430L * 1024 * 1024, VerificationState.Verified,
                 "서명 유효(오프라인/폐기 미확인)", SafetyLevel.Caution,
                 "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리를 많이 씁니다.",
                 "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.",
-                RecommendedAction.Close, false),
+                RecommendedAction.Close, true),
 
             new(defenderId, 2184, "MsMpEng.exe", "Microsoft Defender 실시간 백신", "Microsoft Corporation", "windows-security", "windows.defender",
                 ["windows", "security", "antivirus"], 11.2, 342L * 1024 * 1024, VerificationState.AccessDenied,
@@ -71,7 +71,7 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
                 "서명·경로 검증 완료", SafetyLevel.Safe,
                 "PC용 카카오톡 메신저입니다. 창을 닫아도 트레이에 상주하며 메시지를 수신합니다.",
                 "카카오톡이 종료되어 PC 알림을 받지 않게 됩니다. 전송 중인 파일이 있다면 중단됩니다.",
-                RecommendedAction.Close, false),
+                RecommendedAction.Close, true),
 
             new(touchEnId, 7312, "TouchEn_nxKey.exe", "TouchEn nxKey (키보드 보안)", "RaonSecure Co., Ltd.", "korea-banking-security", "korea.touchen-nxkey",
                 ["korea", "banking", "keyboard-security"], 0.4, 48L * 1024 * 1024, VerificationState.Partial,
@@ -85,7 +85,7 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
                 "서명·경로 검증 완료", SafetyLevel.Caution,
                 "바탕화면 아이콘, 시작 메뉴, 작업표시줄, 폴더 창을 보여주는 기본 화면 프로그램입니다.",
                 "재시작하면 작업표시줄과 열린 폴더 창이 잠시 사라졌다가 몇 초 뒤 다시 나타납니다.",
-                RecommendedAction.Restart, false),
+                RecommendedAction.Restart, true),
 
             new(csrssId, 612, "csrss.exe", "Windows 클라이언트 서버 런타임", "Microsoft Corporation", "windows-core", "windows.core",
                 ["windows", "core", "critical"], 0.2, 11L * 1024 * 1024, VerificationState.Verified,
@@ -309,4 +309,19 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
 
     public Task<ProcessDetail?> GetDetailAsync(ProcessIdentity identity) =>
         Task.FromResult(details.TryGetValue(identity, out var detail) ? detail : null);
+
+    public Task<ProcessActionResult> ExecuteAsync(ProcessActionRequest request, CancellationToken cancellation)
+    {
+        if (request.Action == RecommendedAction.Restart)
+            return Task.FromResult(new ProcessActionResult(ProcessActionOutcome.Restarted, "[Mock] Windows 탐색기를 안전하게 재시작했습니다."));
+
+        if (request.Identity == chromeId && !request.AllowForceTerminateAfterTimeout)
+            return Task.FromResult(new ProcessActionResult(ProcessActionOutcome.StillRunningNeedsForceConfirm,
+                "[Mock] 아직 실행 중입니다. 저장 창을 확인하고 응답이 없을 때만 강제 종료를 다시 확인하세요."));
+
+        if (request.AllowForceTerminateAfterTimeout)
+            return Task.FromResult(new ProcessActionResult(ProcessActionOutcome.TerminatedForced, "[Mock] 2차 확인 후 프로세스를 강제 종료했습니다."));
+
+        return Task.FromResult(new ProcessActionResult(ProcessActionOutcome.ClosedGracefully, "[Mock] WM_CLOSE 신호로 프로그램이 정상 종료되었습니다."));
+    }
 }
