@@ -73,6 +73,13 @@
                     <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="7" Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding ElevationLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
                     </Border>
+                    <Button Content="🛡️ 관리자 전환"
+                            Command="{Binding RequestElevationCommand}"
+                            Visibility="{Binding CanRequestElevation, Converter={StaticResource BoolToVisConverter}}"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Margin="0,0,8,0"
+                            ToolTip="관리자 권한으로 다시 시작해 보호된 시스템 프로세스의 세부 정보를 확인합니다."
+                            AutomationProperties.Name="관리자 권한으로 다시 시작" />
                     <Button Content="{Binding PauseButtonLabel}"
                             Command="{Binding TogglePauseCommand}"
                             Style="{StaticResource SubtleButtonStyle}"
@@ -146,6 +153,17 @@
                     Margin="0,8,0,0">
                 <TextBlock Text="{Binding FeedErrorMessage}" Foreground="{StaticResource WarningBannerFgBrush}" FontSize="12.5" TextWrapping="Wrap" />
             </Border>
+
+            <!-- Elevation status notice (if any) -->
+            <Border Visibility="{Binding ElevationNoticeMessage, Converter={StaticResource HasContentToVisConverter}}"
+                    Background="{StaticResource InfoBannerBgBrush}"
+                    BorderBrush="{StaticResource InfoBannerBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,7"
+                    Margin="0,8,0,0">
+                <TextBlock Text="{Binding ElevationNoticeMessage}" Foreground="{StaticResource InfoBannerFgBrush}" FontSize="12" TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
 
         <!-- Zone 3: Search, Quick Filters & Sort -->
@@ -214,11 +232,17 @@
                              CommandParameter="{x:Static vm:ProcessQuickFilter.NeedsAttention}" />
             </StackPanel>
 
-            <!-- Count + Sort -->
+            <!-- Count + Grouping Toggle + Sort -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{Binding CountSummary}"
                            FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                           VerticalAlignment="Center" Margin="0,0,12,0" />
+                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Content="{Binding GroupingToggleLabel}"
+                        Command="{Binding ToggleGroupingCommand}"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        Margin="0,0,8,0"
+                        ToolTip="같은 앱의 여러 프로세스를 하나로 묶어 보거나 개별 프로세스로 펼쳐 봅니다."
+                        AutomationProperties.Name="앱 단위 묶어보기 전환" />
                 <ComboBox Width="136" Height="30" VerticalContentAlignment="Center"
                           SelectedValuePath="Tag"
                           SelectedValue="{Binding SortMode}"
@@ -288,9 +312,22 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                        <TextBlock Text="{Binding DisplayName}"
-                                                   FontSize="13.5" FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                       FontSize="13.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <Border Visibility="{Binding IsGroupRow, Converter={StaticResource BoolToVisConverter}}"
+                                                    Background="{StaticResource AccentSoftBrush}"
+                                                    CornerRadius="9"
+                                                    Padding="6,1"
+                                                    Margin="6,0,0,0"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding MemberCountBadge}"
+                                                           FontSize="10.5" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource AccentBrush}" />
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock Text="{Binding SecondaryLine}"
                                                    FontSize="11.5"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
@@ -411,6 +448,35 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- Grouped Child Processes (when grouped by app) -->
+                            <Border Visibility="{Binding IsGroupSelection, Converter={StaticResource BoolToVisConverter}}"
+                                    Background="{StaticResource SubtleSurfaceBrush}"
+                                    CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button Content="개별 프로세스로 펼쳐보기"
+                                                DockPanel.Dock="Right"
+                                                Command="{Binding DataContext.ExpandGroupCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Style="{StaticResource SubtleButtonStyle}"
+                                                Padding="8,3" FontSize="11.5" />
+                                        <TextBlock Text="이 앱에 묶인 하위 프로세스"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding GroupMemberSummaries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat='• {0}'}"
+                                                           FontSize="11.5" Foreground="{StaticResource TextPrimaryBrush}"
+                                                           Typography.NumeralAlignment="Tabular"
+                                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
                             <!-- Hosted Windows Services (svchost) -->
                             <Border Visibility="{Binding HasHostedServices, Converter={StaticResource BoolToVisConverter}}"
                                     Background="{StaticResource SubtleSurfaceBrush}"
@@ -471,6 +537,24 @@
                                     <TextBlock Text="{Binding StatusMessage}"
                                                FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                                                Visibility="{Binding StatusMessage, Converter={StaticResource HasContentToVisConverter}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- AccessDenied Elevation CTA -->
+                            <Border Visibility="{Binding IsAccessDenied, Converter={StaticResource BoolToVisConverter}}"
+                                    Background="{StaticResource InfoBannerBgBrush}"
+                                    BorderBrush="{StaticResource InfoBannerBorderBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="🔒 일반 권한으로 세부 정보가 제한되었습니다"
+                                               FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource InfoBannerFgBrush}" Margin="0,0,0,4" />
+                                    <TextBlock Text="Windows 보안 보호 또는 시스템 권한 프로세스입니다. 관리자 권한으로 다시 시작하면 더 자세한 정보를 확인할 수 있습니다."
+                                               FontSize="11.5" Foreground="{StaticResource InfoBannerFgBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <Button Content="🛡️ 관리자 권한으로 다시 시작"
+                                            Command="{Binding DataContext.RequestElevationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            Visibility="{Binding DataContext.CanRequestElevation, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisConverter}}"
+                                            Style="{StaticResource SubtleButtonStyle}"
+                                            HorizontalAlignment="Left" />
                                 </StackPanel>
                             </Border>
 

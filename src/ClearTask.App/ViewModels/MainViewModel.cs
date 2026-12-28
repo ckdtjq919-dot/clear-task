@@ -35,11 +35,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? feedCts;
     private CancellationTokenSource? detailCts;
     private long lastSequence;
+    private ProcessSnapshot? latestSnapshot;
 
     private ProcessItemViewModel? selectedProcess;
     private string searchQuery = string.Empty;
     private ProcessQuickFilter activeFilter = ProcessQuickFilter.All;
     private ProcessSortMode sortMode = ProcessSortMode.MemoryDesc;
+    private bool isGroupedByApp = true;
     private bool isPaused;
     private bool isMinimized;
     private string totalCpuDisplay = "-";
@@ -48,6 +50,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool isElevated;
     private string lastUpdatedDisplay = "연결 대기 중...";
     private string? feedErrorMessage;
+    private string? elevationNoticeMessage;
 
     public MainViewModel(IProcessFeed feed, IProcessDetailProvider detailProvider)
     {
@@ -60,6 +63,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         DetailViewModel = new ProcessDetailViewModel();
         TogglePauseCommand = new RelayCommand(TogglePause);
+        ToggleGroupingCommand = new RelayCommand(() => IsGroupedByApp = !IsGroupedByApp);
+        ExpandGroupCommand = new RelayCommand(ExpandSelectedGroup);
+        RequestElevationCommand = new RelayCommand(RequestElevation, () => !IsElevated);
         SelectFilterCommand = new RelayCommand(SelectFilter);
         SelectTopConsumerCommand = new RelayCommand(SelectTopConsumer);
         ClearSearchCommand = new RelayCommand(() => SearchQuery = string.Empty);
@@ -70,9 +76,34 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ProcessDetailViewModel DetailViewModel { get; }
 
     public RelayCommand TogglePauseCommand { get; }
+    public RelayCommand ToggleGroupingCommand { get; }
+    public RelayCommand ExpandGroupCommand { get; }
+    public RelayCommand RequestElevationCommand { get; }
     public RelayCommand SelectFilterCommand { get; }
     public RelayCommand SelectTopConsumerCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
+
+    public bool IsGroupedByApp
+    {
+        get => isGroupedByApp;
+        set
+        {
+            if (SetProperty(ref isGroupedByApp, value))
+            {
+                OnPropertyChanged(nameof(GroupingToggleLabel));
+                if (latestSnapshot is not null)
+                    RebuildDisplayRows(latestSnapshot.Rows);
+            }
+        }
+    }
+
+    public string GroupingToggleLabel => isGroupedByApp ? "📦 앱 단위 묶어보기" : "📄 개별 프로세스 보기";
+
+    public string? ElevationNoticeMessage
+    {
+        get => elevationNoticeMessage;
+        private set => SetProperty(ref elevationNoticeMessage, value);
+    }
 
     public ProcessItemViewModel? SelectedProcess
     {
@@ -167,9 +198,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         private set
         {
             if (SetProperty(ref isElevated, value))
+            {
                 OnPropertyChanged(nameof(ElevationLabel));
+                OnPropertyChanged(nameof(CanRequestElevation));
+                RequestElevationCommand.RaiseCanExecuteChanged();
+            }
         }
     }
+
+    public bool CanRequestElevation => !isElevated;
 
     public string ElevationLabel => isElevated ? "관리자 권한 실행 중" : "일반 사용자 권한";
 
@@ -247,25 +284,31 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
 
         lastSequence = snapshot.Sequence;
+        latestSnapshot = snapshot;
         FeedErrorMessage = null;
 
         UpdateSystemSummary(snapshot.Summary, snapshot.CapturedAt);
+        RebuildDisplayRows(snapshot.Rows);
+    }
 
-        HashSet<string> seen = new(snapshot.Rows.Count, StringComparer.Ordinal);
+    private void RebuildDisplayRows(IReadOnlyList<ProcessRow> rawRows)
+    {
+        var projected = isGroupedByApp ? BuildGroupedRows(rawRows) : rawRows.Select(r => (Key: BuildRowKey(r), Row: r, Members: (IReadOnlyList<ProcessRow>)[r])).ToList();
+
+        HashSet<string> seen = new(projected.Count, StringComparer.Ordinal);
         bool structuralChange = false;
 
-        foreach (var row in snapshot.Rows)
+        foreach (var (key, row, members) in projected)
         {
-            string key = BuildRowKey(row);
             seen.Add(key);
 
             if (index.TryGetValue(key, out var existing))
             {
-                existing.UpdateFrom(row);
+                existing.UpdateFrom(row, members);
             }
             else
             {
-                var vm = new ProcessItemViewModel(row);
+                var vm = new ProcessItemViewModel(key, row, members);
                 index[key] = vm;
                 processes.Add(vm);
                 structuralChange = true;
@@ -275,10 +318,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         for (int i = processes.Count - 1; i >= 0; i--)
         {
             var candidate = processes[i];
-            string key = BuildRowKey(candidate.Row);
-            if (!seen.Contains(key))
+            if (!seen.Contains(candidate.RowKey))
             {
-                index.Remove(key);
+                index.Remove(candidate.RowKey);
                 processes.RemoveAt(i);
                 structuralChange = true;
                 if (ReferenceEquals(selectedProcess, candidate))
@@ -296,6 +338,78 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(SafeCount));
         OnPropertyChanged(nameof(CountSummary));
+    }
+
+    private static List<(string Key, ProcessRow Row, IReadOnlyList<ProcessRow> Members)> BuildGroupedRows(IReadOnlyList<ProcessRow> rawRows)
+    {
+        List<(string Key, ProcessRow Row, IReadOnlyList<ProcessRow> Members)> result = [];
+        Dictionary<string, List<ProcessRow>> groups = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in rawRows)
+        {
+            // Never merge Mismatch, AccessDenied, Unknown, or Ambiguous items into a benign app group.
+            bool canGroup = row.Verification is VerificationState.Verified or VerificationState.Partial
+                && !string.IsNullOrWhiteSpace(row.GroupId);
+
+            if (!canGroup)
+            {
+                result.Add((BuildRowKey(row), row, [row]));
+                continue;
+            }
+
+            string groupKey = $"group:{row.GroupId}";
+            if (!groups.TryGetValue(groupKey, out var list))
+                groups[groupKey] = list = [];
+            list.Add(row);
+        }
+
+        foreach (var (groupKey, members) in groups)
+        {
+            if (members.Count == 1)
+            {
+                var only = members[0];
+                result.Add((BuildRowKey(only), only, members));
+                continue;
+            }
+
+            var primary = members.OrderByDescending(m => m.PrivateWorkingSetBytes ?? 0L).First();
+            double? cpuSum = members.Any(m => m.CpuPercent.HasValue)
+                ? Math.Clamp(members.Sum(m => m.CpuPercent ?? 0d), 0, 100)
+                : null;
+            long? memSum = members.Any(m => m.PrivateWorkingSetBytes.HasValue)
+                ? members.Sum(m => m.PrivateWorkingSetBytes ?? 0L)
+                : null;
+
+            SafetyLevel? strictest = CombineStrictestLevel(members);
+            var combined = primary with
+            {
+                CpuPercent = cpuSum,
+                PrivateWorkingSetBytes = memSum,
+                Level = strictest,
+                RecommendedAction = RecommendedAction.None,
+                CanClose = false
+            };
+
+            result.Add((groupKey, combined, members));
+        }
+
+        return result;
+    }
+
+    private static SafetyLevel? CombineStrictestLevel(IReadOnlyList<ProcessRow> members)
+    {
+        SafetyLevel? strictest = null;
+        bool hasNull = false;
+        foreach (var m in members)
+        {
+            if (m.Level == SafetyLevel.Forbidden)
+                return SafetyLevel.Forbidden;
+            if (m.Level is null)
+                hasNull = true;
+            else if (strictest is null || m.Level > strictest)
+                strictest = m.Level;
+        }
+        return hasNull ? null : strictest;
     }
 
     private void UpdateSystemSummary(SystemSummary summary, DateTimeOffset capturedAt)
@@ -432,6 +546,47 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void RefreshFilterView() => ProcessesView.Refresh();
 
     private void TogglePause() => IsPaused = !IsPaused;
+
+    private void ExpandSelectedGroup()
+    {
+        if (selectedProcess is not { IsGroupRow: true } group)
+            return;
+
+        string targetName = group.ExecutableName;
+        IsGroupedByApp = false;
+        ActiveFilter = ProcessQuickFilter.All;
+        SearchQuery = targetName;
+    }
+
+    private void RequestElevation()
+    {
+        if (IsElevated)
+            return;
+
+        var confirm = MessageBox.Show(
+            "관리자 권한으로 ClearTask를 다시 시작할까요?\n\n관리자 권한에서는 Windows 보안·시스템 프로세스의 세부 정보를 더 정확하게 확인할 수 있습니다.",
+            "ClearTask — 관리자 권한 전환",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        var relaunch = Services.ElevationHelper.TryRelaunchElevated();
+        switch (relaunch.Status)
+        {
+            case Services.ElevationRelaunchStatus.Launched:
+                Application.Current?.Shutdown();
+                break;
+            case Services.ElevationRelaunchStatus.CancelledByUser:
+                ElevationNoticeMessage = "관리자 권한 전환이 취소되어 일반 권한으로 계속 실행합니다.";
+                break;
+            default:
+                ElevationNoticeMessage = $"관리자 권한 전환을 시작하지 못했습니다: {relaunch.ErrorMessage}";
+                break;
+        }
+    }
 
     private void SelectFilter(object? parameter)
     {

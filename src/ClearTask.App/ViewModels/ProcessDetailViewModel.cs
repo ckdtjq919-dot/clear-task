@@ -93,6 +93,15 @@ public sealed class ProcessDetailViewModel : ObservableObject
     public IReadOnlyList<string> HostedServices => detail?.HostedServices ?? [];
     public bool HasHostedServices => detail?.HostedServices is { Count: > 0 };
 
+    public bool IsGroupSelection => item?.IsGroupRow == true;
+    public IReadOnlyList<string> GroupMemberSummaries =>
+        item is { IsGroupRow: true }
+            ? item.GroupMembers
+                .OrderByDescending(m => m.PrivateWorkingSetBytes ?? 0L)
+                .Select(m => $"{m.ExecutableName} (PID {m.ProcessId}) · {ProcessItemViewModel.FormatBytes(m.PrivateWorkingSetBytes)} · CPU {(m.CpuPercent is { } c ? $"{c:0.0}%" : "-")}")
+                .ToArray()
+            : [];
+
     public IReadOnlyList<string> MismatchReasons => detail?.MismatchReasons ?? [];
     public bool HasMismatchReasons => detail?.MismatchReasons is { Count: > 0 };
 
@@ -168,6 +177,8 @@ public sealed class ProcessDetailViewModel : ObservableObject
         OnPropertyChanged(nameof(ParentSummary));
         OnPropertyChanged(nameof(HostedServices));
         OnPropertyChanged(nameof(HasHostedServices));
+        OnPropertyChanged(nameof(IsGroupSelection));
+        OnPropertyChanged(nameof(GroupMemberSummaries));
         OnPropertyChanged(nameof(MismatchReasons));
         OnPropertyChanged(nameof(HasMismatchReasons));
         OnPropertyChanged(nameof(ImpactText));

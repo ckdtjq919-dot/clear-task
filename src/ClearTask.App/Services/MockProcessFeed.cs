@@ -18,6 +18,8 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
     public MockProcessFeed()
     {
         var chromeId = new ProcessIdentity(4120, BaseTicks + 10);
+        var chromeGpuId = new ProcessIdentity(4188, BaseTicks + 11);
+        var chromeTabId = new ProcessIdentity(4312, BaseTicks + 12);
         var defenderId = new ProcessIdentity(2184, BaseTicks + 2);
         var wuauservId = new ProcessIdentity(1560, BaseTicks + 3);
         var kakaotalkId = new ProcessIdentity(6840, BaseTicks + 25);
@@ -30,8 +32,22 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
         seedRows =
         [
             new(chromeId, 4120, "chrome.exe", "Google Chrome 브라우저", "Google LLC", "browser", "app.chrome",
-                ["browser", "web"], 6.4, 1_840L * 1024 * 1024, VerificationState.Verified,
-                "서명·경로 검증 완료", SafetyLevel.Caution,
+                ["browser", "web"], 4.2, 920L * 1024 * 1024, VerificationState.Verified,
+                "서명 유효(오프라인/폐기 미확인)", SafetyLevel.Caution,
+                "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리를 많이 씁니다.",
+                "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.",
+                RecommendedAction.Close, false),
+
+            new(chromeGpuId, 4188, "chrome.exe", "Google Chrome 브라우저", "Google LLC", "browser", "app.chrome",
+                ["browser", "web"], 2.6, 510L * 1024 * 1024, VerificationState.Verified,
+                "서명 유효(오프라인/폐기 미확인)", SafetyLevel.Caution,
+                "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리를 많이 씁니다.",
+                "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.",
+                RecommendedAction.Close, false),
+
+            new(chromeTabId, 4312, "chrome.exe", "Google Chrome 브라우저", "Google LLC", "browser", "app.chrome",
+                ["browser", "web"], 1.9, 430L * 1024 * 1024, VerificationState.Verified,
+                "서명 유효(오프라인/폐기 미확인)", SafetyLevel.Caution,
                 "웹 브라우저입니다. 탭과 확장 프로그램을 많이 열수록 메모리를 많이 씁니다.",
                 "열려 있는 Chrome 창과 작성 중이던 웹 페이지 입력 내용이 닫힐 수 있습니다.",
                 RecommendedAction.Close, false),
@@ -104,6 +120,36 @@ public sealed class MockProcessFeed : IProcessFeed, IProcessDetailProvider
                 DataLossRisk: true,
                 RequiresConfirmation: true,
                 ParentProcessId: 3012,
+                Parent: ParentState.Present,
+                Signature: SignatureState.ValidOfflineRevocationUnchecked,
+                SignerCommonName: "Google LLC",
+                DisplayPath: @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                IsCritical: false),
+
+            [chromeGpuId] = new ProcessDetail(
+                Identity: chromeGpuId,
+                Verification: VerificationState.Verified,
+                HostedServices: [],
+                MismatchReasons: [],
+                AutoRestart: true,
+                DataLossRisk: false,
+                RequiresConfirmation: true,
+                ParentProcessId: 4120,
+                Parent: ParentState.Present,
+                Signature: SignatureState.ValidOfflineRevocationUnchecked,
+                SignerCommonName: "Google LLC",
+                DisplayPath: @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                IsCritical: false),
+
+            [chromeTabId] = new ProcessDetail(
+                Identity: chromeTabId,
+                Verification: VerificationState.Verified,
+                HostedServices: [],
+                MismatchReasons: [],
+                AutoRestart: false,
+                DataLossRisk: true,
+                RequiresConfirmation: true,
+                ParentProcessId: 4120,
                 Parent: ParentState.Present,
                 Signature: SignatureState.ValidOfflineRevocationUnchecked,
                 SignerCommonName: "Google LLC",

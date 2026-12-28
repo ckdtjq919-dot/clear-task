@@ -7,13 +7,21 @@ namespace ClearTask.App.ViewModels;
 public sealed class ProcessItemViewModel : ObservableObject
 {
     private ProcessRow row;
+    private IReadOnlyList<ProcessRow> groupMembers;
 
-    public ProcessItemViewModel(ProcessRow row)
+    public ProcessItemViewModel(string rowKey, ProcessRow row, IReadOnlyList<ProcessRow>? groupMembers = null)
     {
+        RowKey = rowKey;
         this.row = row;
+        this.groupMembers = groupMembers ?? [row];
     }
 
+    internal string RowKey { get; }
     public ProcessRow Row => row;
+    public IReadOnlyList<ProcessRow> GroupMembers => groupMembers;
+    public int MemberCount => groupMembers.Count;
+    public bool IsGroupRow => groupMembers.Count > 1;
+    public string MemberCountBadge => groupMembers.Count > 1 ? $"{groupMembers.Count}개" : string.Empty;
 
     public ProcessIdentity? Identity => row.Identity;
     public uint ProcessId => row.ProcessId;
@@ -34,9 +42,13 @@ public sealed class ProcessItemViewModel : ObservableObject
     public bool CanClose => row.CanClose;
 
     public string SecondaryLine =>
-        string.IsNullOrWhiteSpace(row.Description)
-            ? $"{row.ExecutableName} · PID {row.ProcessId}"
-            : $"{row.Description} · {row.ExecutableName}";
+        IsGroupRow
+            ? string.IsNullOrWhiteSpace(row.Description)
+                ? $"프로세스 {MemberCount}개 묶음 · {row.ExecutableName}"
+                : $"{row.Description} · 프로세스 {MemberCount}개"
+            : string.IsNullOrWhiteSpace(row.Description)
+                ? $"{row.ExecutableName} · PID {row.ProcessId}"
+                : $"{row.Description} · {row.ExecutableName}";
 
     public string CpuDisplay =>
         row.CpuPercent is { } cpu
@@ -74,10 +86,21 @@ public sealed class ProcessItemViewModel : ObservableObject
     public bool NeedsAttention =>
         row.Verification is VerificationState.Mismatch or VerificationState.Ambiguous or VerificationState.Unknown or VerificationState.Partial;
 
-    public void UpdateFrom(ProcessRow updated)
+    public void UpdateFrom(ProcessRow updated, IReadOnlyList<ProcessRow>? members = null)
     {
         var previous = row;
+        int prevCount = groupMembers.Count;
         row = updated;
+        groupMembers = members ?? [updated];
+
+        if (prevCount != groupMembers.Count || members is not null)
+        {
+            OnPropertyChanged(nameof(GroupMembers));
+            OnPropertyChanged(nameof(MemberCount));
+            OnPropertyChanged(nameof(IsGroupRow));
+            OnPropertyChanged(nameof(MemberCountBadge));
+            OnPropertyChanged(nameof(SecondaryLine));
+        }
 
         if (previous.DisplayName != updated.DisplayName)
             OnPropertyChanged(nameof(DisplayName));
