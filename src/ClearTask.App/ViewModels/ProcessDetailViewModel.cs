@@ -1,4 +1,5 @@
 using ClearTask.App.Infrastructure;
+using ClearTask.App.Services;
 using ClearTask.Core;
 
 namespace ClearTask.App.ViewModels;
@@ -69,50 +70,68 @@ public sealed class ProcessDetailViewModel : ObservableObject
 
     public string VerificationTitle => EffectiveVerification switch
     {
-        VerificationState.Verified => "서명·경로 검증 완료",
-        VerificationState.Partial => "일부 정보만 확인됨",
-        VerificationState.Mismatch => "경로 또는 서명 불일치 경고",
-        VerificationState.AccessDenied => "Windows 보안 권한으로 제한됨",
-        VerificationState.Ambiguous => "추가 확인 필요 (규칙 충돌)",
-        _ => "DB 미등록 프로세스 (확인 필요)"
+        VerificationState.Verified => LocalizationManager.T("Signature & path verified", "서명·경로 검증 완료"),
+        VerificationState.Partial => LocalizationManager.T("Partially verified", "일부 정보만 확인됨"),
+        VerificationState.Mismatch => LocalizationManager.T("Path or signature mismatch warning", "경로 또는 서명 불일치 경고"),
+        VerificationState.AccessDenied => LocalizationManager.T("Restricted by Windows security", "Windows 보안 권한으로 제한됨"),
+        VerificationState.Ambiguous => LocalizationManager.T("Needs review (rule conflict)", "추가 확인 필요 (규칙 충돌)"),
+        _ => LocalizationManager.T("Not in Process DB (Needs Review)", "DB 미등록 프로세스 (확인 필요)")
     };
 
     public string VerificationGuidance => EffectiveVerification switch
     {
-        VerificationState.Verified => "실행 위치와 디지털 서명이 ClearTask 기준과 일치합니다.",
-        VerificationState.Partial => "일부 조건만 확인(또는 초안 규칙)되어 참고 설명만 표시합니다.",
-        VerificationState.Mismatch => "정상 프로그램과 이름이 같지만 경로·서명·부모 중 일치하지 않는 항목이 있습니다.",
-        VerificationState.AccessDenied => "일반 사용자 권한에서는 세부 경로·서명을 읽을 수 없습니다. 필요 시 관리자 권한으로 전환해 확인하세요.",
-        VerificationState.Ambiguous => "여러 규칙이 겹쳐 자동 판별을 보류했습니다.",
-        _ => "ClearTask DB에 등록되지 않았습니다. 제작사와 실행 폴더를 직접 확인해 주세요."
+        VerificationState.Verified => LocalizationManager.T(
+            "Install location and offline digital signature match ClearTask's verified rule.",
+            "실행 위치와 디지털 서명이 ClearTask 기준과 일치합니다."),
+        VerificationState.Partial => LocalizationManager.T(
+            "Only partial evidence (or a draft rule) matched, so informational guidance is shown.",
+            "일부 조건만 확인(또는 초안 규칙)되어 참고 설명만 표시합니다."),
+        VerificationState.Mismatch => LocalizationManager.T(
+            "Matches a known executable name, but its path, signature, or parent process differs.",
+            "정상 프로그램과 이름이 같지만 경로·서명·부모 중 일치하지 않는 항목이 있습니다."),
+        VerificationState.AccessDenied => LocalizationManager.T(
+            "Standard user privileges cannot read protected path or signature details. Restart as Administrator if needed.",
+            "일반 사용자 권한에서는 세부 경로·서명을 읽을 수 없습니다. 필요 시 관리자 권한으로 전환해 확인하세요."),
+        VerificationState.Ambiguous => LocalizationManager.T(
+            "Multiple rules matched; automatic classification is paused for safety.",
+            "여러 규칙이 겹쳐 자동 판별을 보류했습니다."),
+        _ => LocalizationManager.T(
+            "This process is not registered in ClearTask's offline DB. Check its publisher and install folder before closing.",
+            "ClearTask DB에 등록되지 않았습니다. 제작사와 실행 폴더를 직접 확인해 주세요.")
     };
 
     public string SignatureDisplay => detail is null
         ? "-"
-        : ProcessRules.SignatureSummary(detail.Signature, "ko");
+        : ProcessRules.SignatureSummary(detail.Signature, LocalizationManager.CurrentLanguage);
 
     public string SignerDisplay =>
         !string.IsNullOrWhiteSpace(detail?.SignerCommonName)
             ? detail.SignerCommonName
             : !string.IsNullOrWhiteSpace(item?.Publisher)
                 ? item.Publisher
-                : "확인 불가";
+                : LocalizationManager.T("Unavailable", "확인 불가");
 
     public string DisplayPathText =>
         !string.IsNullOrWhiteSpace(detail?.DisplayPath)
             ? detail.DisplayPath
             : IsAccessDenied
-                ? "권한 제한으로 경로 비공개"
-                : "확인 불가";
+                ? LocalizationManager.T("Hidden due to privilege restrictions", "권한 제한으로 경로 비공개")
+                : LocalizationManager.T("Unavailable", "확인 불가");
 
     public string ParentSummary => detail is null
         ? "-"
         : detail.Parent switch
         {
-            ParentState.Present => $"실행 중 (부모 PID {detail.ParentProcessId})",
-            ParentState.Exited => $"종료됨 (이전 부모 PID {detail.ParentProcessId})",
-            ParentState.Reused => "부모 PID 재사용 감지됨 (검증 제외)",
-            _ => "확인 불가"
+            ParentState.Present => LocalizationManager.T(
+                $"Running (Parent PID {detail.ParentProcessId})",
+                $"실행 중 (부모 PID {detail.ParentProcessId})"),
+            ParentState.Exited => LocalizationManager.T(
+                $"Exited (Previous Parent PID {detail.ParentProcessId})",
+                $"종료됨 (이전 부모 PID {detail.ParentProcessId})"),
+            ParentState.Reused => LocalizationManager.T(
+                "Parent PID reuse detected (excluded from validation)",
+                "부모 PID 재사용 감지됨 (검증 제외)"),
+            _ => LocalizationManager.T("Unavailable", "확인 불가")
         };
 
     public IReadOnlyList<string> HostedServices => detail?.HostedServices ?? [];
@@ -133,7 +152,9 @@ public sealed class ProcessDetailViewModel : ObservableObject
     public string ImpactText =>
         !string.IsNullOrWhiteSpace(item?.Impact)
             ? item.Impact
-            : "등록된 영향 안내가 없습니다. 작업 중인 파일이 있다면 종료 전에 먼저 저장하세요.";
+            : LocalizationManager.T(
+                "No impact note is registered. Save any open work before closing.",
+                "등록된 영향 안내가 없습니다. 작업 중인 파일이 있다면 종료 전에 먼저 저장하세요.");
 
     public string RiskChipsText
     {
@@ -144,11 +165,11 @@ public sealed class ProcessDetailViewModel : ObservableObject
 
             List<string> chips = [];
             if (detail.IsCritical == true)
-                chips.Add("Windows 핵심(Critical)");
+                chips.Add(LocalizationManager.T("Windows Critical Process", "Windows 핵심(Critical)"));
             if (detail.DataLossRisk == true)
-                chips.Add("저장 안 한 작업 유실 가능");
+                chips.Add(LocalizationManager.T("May lose unsaved work", "저장 안 한 작업 유실 가능"));
             if (detail.AutoRestart == true)
-                chips.Add("종료 시 자동 재실행됨");
+                chips.Add(LocalizationManager.T("Auto-restarts if closed", "종료 시 자동 재실행됨"));
             return string.Join(" · ", chips);
         }
     }
@@ -158,18 +179,18 @@ public sealed class ProcessDetailViewModel : ObservableObject
         get
         {
             if (item is null)
-                return "작업 제어 불가";
+                return LocalizationManager.T("Action Unavailable", "작업 제어 불가");
             if (isExecutingAction)
-                return "안전 검증 및 실행 중...";
+                return LocalizationManager.T("Verifying & executing...", "안전 검증 및 실행 중...");
             if (item.IsGroupRow)
-                return "개별 펼치기 후 제어 가능";
+                return LocalizationManager.T("Expand group to control", "개별 펼치기 후 제어 가능");
             if (item.Level == SafetyLevel.Forbidden || detail?.IsCritical == true || item.RecommendedAction == RecommendedAction.None)
-                return "종료 잠금됨";
+                return LocalizationManager.T("Locked for Safety", "종료 잠금됨");
             if (!item.CanClose)
-                return "제어 비활성 (읽기 전용/미검증)";
+                return LocalizationManager.T("Disabled (Read-only / Unverified)", "제어 비활성 (읽기 전용/미검증)");
             return item.RecommendedAction == RecommendedAction.Restart
-                ? "탐색기 재시작"
-                : "안전하게 닫기";
+                ? LocalizationManager.T("Restart Explorer", "탐색기 재시작")
+                : LocalizationManager.T("Close Safely", "안전하게 닫기");
         }
     }
 

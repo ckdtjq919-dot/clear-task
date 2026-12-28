@@ -59,7 +59,7 @@
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                       StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       Margin="0,0,9,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{StaticResource StrFilterAll}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource StrFilterAll}" VerticalAlignment="Center" />
                             </StackPanel>
                         </DockPanel>
                     </RadioButton>
@@ -78,7 +78,7 @@
                                       Stroke="{DynamicResource SafeFgBrush}"
                                       StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       Margin="0,0,9,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{StaticResource StrFilterSafe}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource StrFilterSafe}" VerticalAlignment="Center" />
                             </StackPanel>
                         </DockPanel>
                     </RadioButton>
@@ -96,7 +96,7 @@
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                       StrokeThickness="1.5" StrokeLineJoin="Round"
                                       Margin="0,0,9,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{StaticResource StrFilterKoreaSecurity}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource StrFilterKoreaSecurity}" VerticalAlignment="Center" />
                             </StackPanel>
                         </DockPanel>
                     </RadioButton>
@@ -114,7 +114,7 @@
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                       StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       Margin="0,0,9,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{StaticResource StrFilterAttention}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource StrFilterAttention}" VerticalAlignment="Center" />
                             </StackPanel>
                         </DockPanel>
                     </RadioButton>
@@ -123,11 +123,11 @@
 
                     <!-- Live System Telemetry (Signature Move: Live 30-Sample CPU Ribbon) -->
                     <StackPanel Margin="8,0,8,0">
-                        <TextBlock Text="시스템 자원" FontSize="11" FontWeight="SemiBold"
+                        <TextBlock Text="{DynamicResource StrSystemResources}" FontSize="11" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8" />
 
-                        <DockPanel Margin="0,0,0,5" ToolTip="{StaticResource StrCpuTooltip}">
-                            <TextBlock Text="CPU" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <DockPanel Margin="0,0,0,5" ToolTip="{DynamicResource StrCpuTooltip}">
+                            <TextBlock Text="{DynamicResource StrCpuLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                             <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
                                        Text="{Binding TotalCpuDisplay}" FontSize="13.5" FontWeight="SemiBold"
                                        Typography.NumeralAlignment="Tabular" />
@@ -137,7 +137,7 @@
                                 BorderBrush="{DynamicResource DividerBrush}"
                                 BorderThickness="0,0,0,1"
                                 Margin="0,0,0,12"
-                                ToolTip="{StaticResource StrCpuTooltip}">
+                                ToolTip="{DynamicResource StrCpuTooltip}">
                             <Canvas Width="184" Height="28" ClipToBounds="True" HorizontalAlignment="Left">
                                 <Polygon Points="{Binding CpuHistoryAreaPoints, Mode=OneWay}"
                                          Fill="{DynamicResource SparklineFillBrush}" />
@@ -148,8 +148,8 @@
                             </Canvas>
                         </Border>
 
-                        <DockPanel Margin="0,0,0,5" ToolTip="{StaticResource StrMemoryTooltip}">
-                            <TextBlock Text="메모리" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <DockPanel Margin="0,0,0,5" ToolTip="{DynamicResource StrMemoryTooltip}">
+                            <TextBlock Text="{DynamicResource StrMemoryLabel}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
                             <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
                                        Text="{Binding MemorySummaryDisplay}" FontSize="11.5" FontWeight="SemiBold"
                                        Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
@@ -164,7 +164,7 @@
                     <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="8,14,8,10" />
 
                     <!-- Compact Top 3 Resource Consumers -->
-                    <TextBlock Text="자원 점유 상위 3" FontSize="11" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource StrTopConsumersTitle}" FontSize="11" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,8,5" />
 
                     <ItemsControl ItemsSource="{Binding TopConsumers}">
@@ -210,13 +210,13 @@
                     <Button Command="{Binding RequestElevationCommand}"
                             Visibility="{Binding CanRequestElevation, Converter={StaticResource BoolToVisConverter}}"
                             Style="{StaticResource RailUtilityButtonStyle}"
-                            ToolTip="관리자 권한으로 다시 시작해 보호된 시스템 프로세스의 세부 정보를 확인합니다."
-                            AutomationProperties.Name="관리자 권한으로 전환">
+                            ToolTip="{DynamicResource StrElevationTooltip}"
+                            AutomationProperties.Name="Restart as Administrator">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconShield}" Width="13" Height="13" Stretch="Uniform"
                                   Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                   Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="관리자 권한으로 전환" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource StrSwitchToAdmin}" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" />
                         </StackPanel>
                     </Button>
 
@@ -225,10 +225,23 @@
                                FontSize="11.5" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold"
                                Margin="8,4,8,6" />
 
+                    <Button Command="{Binding ToggleLanguageCommand}"
+                            Style="{StaticResource RailUtilityButtonStyle}"
+                            ToolTip="{DynamicResource StrLanguageTooltip}"
+                            AutomationProperties.Name="Switch Language">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconGlobe}" Width="13" Height="13" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding LanguageToggleLabel}" />
+                        </StackPanel>
+                    </Button>
+
                     <Button Command="{Binding ToggleThemeCommand}"
                             Style="{StaticResource RailUtilityButtonStyle}"
-                            ToolTip="라이트 모드와 다크 모드를 전환합니다 (Alt+D)."
-                            AutomationProperties.Name="테마 전환">
+                            ToolTip="{DynamicResource StrThemeTooltip}"
+                            AutomationProperties.Name="Toggle Theme">
                         <StackPanel Orientation="Horizontal">
                             <Path Width="13" Height="13" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -251,8 +264,8 @@
 
                     <Button Command="{Binding TogglePauseCommand}"
                             Style="{StaticResource RailUtilityButtonStyle}"
-                            ToolTip="실시간 모니터링을 일시 정지하거나 재개합니다 (F5)."
-                            AutomationProperties.Name="모니터링 일시 정지 또는 재개">
+                            ToolTip="{DynamicResource StrPauseTooltip}"
+                            AutomationProperties.Name="Pause or Resume Monitoring">
                         <StackPanel Orientation="Horizontal">
                             <Path Width="13" Height="13" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"

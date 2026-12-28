@@ -23,7 +23,7 @@ public sealed class ThemeTests(WpfHost host)
             {
                 vm.IsDarkTheme = dark;
                 Assert.Equal(dark, ThemeManager.IsDark);
-                Assert.Equal(dark ? "라이트 모드" : "다크 모드", vm.ThemeToggleLabel);
+                Assert.Equal(dark ? "Light Mode" : "Dark Mode", vm.ThemeToggleLabel);
                 var palette = Assert.Single(Application.Current.Resources.MergedDictionaries,
                     d => d.Source?.OriginalString.Contains("Colors.") == true);
                 Assert.EndsWith(dark ? "Colors.Dark.xaml" : "Colors.Light.xaml", palette.Source.OriginalString);
@@ -36,6 +36,47 @@ public sealed class ThemeTests(WpfHost host)
             vm.IsDarkTheme = false;
         }
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ToggleLanguageSwapsStringDictionaryAndLabels() => host.OnUiThread(async () =>
+    {
+        using var vm = new ViewModelScenario(ViewModelScenario.Snapshot(1, ViewModelScenario.Row(1))).Create();
+        try
+        {
+            await vm.StartAsync();
+            var row = Assert.Single(ViewModelScenario.Visible(vm));
+            Assert.Equal("en", LocalizationManager.CurrentLanguage);
+            Assert.False(vm.IsKorean);
+            Assert.Equal("한국어", vm.LanguageToggleLabel);
+            Assert.Equal("Safe", row.SafetyBadgeText);
+            Assert.Equal("Live", vm.LiveStatusText);
+            Assert.Equal("Group by App", vm.GroupingToggleLabel);
+
+            vm.ToggleLanguageCommand.Execute(null);
+            Assert.Equal("ko", LocalizationManager.CurrentLanguage);
+            Assert.True(vm.IsKorean);
+            Assert.Equal("English", vm.LanguageToggleLabel);
+            Assert.Equal("안전", row.SafetyBadgeText);
+            Assert.Equal("실시간", vm.LiveStatusText);
+            Assert.Equal("앱 단위 묶음", vm.GroupingToggleLabel);
+            Assert.Equal("다크 모드", vm.ThemeToggleLabel);
+            var koDict = Assert.Single(Application.Current.Resources.MergedDictionaries,
+                d => d.Source?.OriginalString.Contains("Strings.") == true);
+            Assert.EndsWith("Strings.ko.xaml", koDict.Source.OriginalString);
+
+            vm.ToggleLanguageCommand.Execute(null);
+            Assert.Equal("en", LocalizationManager.CurrentLanguage);
+            Assert.False(vm.IsKorean);
+            Assert.Equal("Safe", row.SafetyBadgeText);
+            var enDict = Assert.Single(Application.Current.Resources.MergedDictionaries,
+                d => d.Source?.OriginalString.Contains("Strings.") == true);
+            Assert.EndsWith("Strings.en.xaml", enDict.Source.OriginalString);
+        }
+        finally
+        {
+            vm.CurrentLanguage = "en";
+        }
     });
 
     private static void AssertSafetyResources(SafetyLevel? level)

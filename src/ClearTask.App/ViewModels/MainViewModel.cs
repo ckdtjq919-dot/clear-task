@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using ClearTask.App.Infrastructure;
+using ClearTask.App.Services;
 using ClearTask.App.Views;
 using ClearTask.Core;
 
@@ -55,6 +56,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private ProcessSortMode sortMode = ProcessSortMode.MemoryDesc;
     private bool isGroupedByApp = true;
     private bool isDarkTheme;
+    private string currentLanguage = LocalizationManager.CurrentLanguage;
     private bool isPaused;
     private bool isMinimized;
     private bool isExecutingAction;
@@ -62,7 +64,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string memorySummaryDisplay = "-";
     private double memoryUsagePercent;
     private bool isElevated;
-    private string lastUpdatedDisplay = "연결 대기 중...";
+    private DateTimeOffset? lastCapturedAt;
     private string? feedErrorMessage;
     private string? elevationNoticeMessage;
 
@@ -70,7 +72,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         IProcessFeed feed,
         IProcessDetailProvider detailProvider,
         IProcessController? controller = null,
-        string modeBadgeText = "안전 모니터링 · 제어",
+        string modeBadgeText = "Safe Monitor & Control",
         string? initialNotice = null)
     {
         this.feed = feed;
@@ -86,6 +88,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         DetailViewModel = new ProcessDetailViewModel();
         TogglePauseCommand = new RelayCommand(TogglePause);
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
+        ToggleLanguageCommand = new RelayCommand(ToggleLanguage);
         ToggleGroupingCommand = new RelayCommand(() => IsGroupedByApp = !IsGroupedByApp);
         ExpandGroupCommand = new RelayCommand(ExpandSelectedGroup);
         RequestElevationCommand = new RelayCommand(RequestElevation, () => !IsElevated);
@@ -98,6 +101,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public event Action<bool>? MinimizedChanged;
+    public event Action<string>? LanguageChanged;
 
     public string ModeBadgeText { get; }
     public ICollectionView ProcessesView { get; }
@@ -106,6 +110,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public RelayCommand TogglePauseCommand { get; }
     public RelayCommand ToggleThemeCommand { get; }
+    public RelayCommand ToggleLanguageCommand { get; }
     public RelayCommand ToggleGroupingCommand { get; }
     public RelayCommand ExpandGroupCommand { get; }
     public RelayCommand RequestElevationCommand { get; }
@@ -132,7 +137,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string ThemeToggleLabel => isDarkTheme ? "라이트 모드" : "다크 모드";
+    public string ThemeToggleLabel => isDarkTheme
+        ? LocalizationManager.T("Light Mode", "라이트 모드")
+        : LocalizationManager.T("Dark Mode", "다크 모드");
+
+    public string CurrentLanguage
+    {
+        get => currentLanguage;
+        set
+        {
+            string normalized = LocalizationManager.Normalize(value);
+            if (SetProperty(ref currentLanguage, normalized))
+            {
+                LocalizationManager.Apply(normalized);
+                LanguageChanged?.Invoke(normalized);
+                NotifyLanguageChanged();
+            }
+        }
+    }
+
+    public bool IsKorean => currentLanguage.Equals("ko", StringComparison.OrdinalIgnoreCase);
+    public string LanguageToggleLabel => IsKorean ? "English" : "한국어";
 
     public void SetConfirmationHandler(Func<ActionDialogRequest, bool> handler) =>
         confirmationHandler = handler;
@@ -151,7 +176,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string GroupingToggleLabel => isGroupedByApp ? "앱 단위 묶음" : "개별 프로세스";
+    public string GroupingToggleLabel => isGroupedByApp
+        ? LocalizationManager.T("Group by App", "앱 단위 묶음")
+        : LocalizationManager.T("Individual", "개별 프로세스");
 
     public string? ElevationNoticeMessage
     {
@@ -226,8 +253,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string PauseButtonLabel => isPaused ? "모니터링 재개" : "일시 정지";
-    public string LiveStatusText => isPaused ? "일시 정지" : "실시간";
+    public string PauseButtonLabel => isPaused
+        ? LocalizationManager.T("Resume", "모니터링 재개")
+        : LocalizationManager.T("Pause", "일시 정지");
+
+    public string LiveStatusText => isPaused
+        ? LocalizationManager.T("Paused", "일시 정지")
+        : LocalizationManager.T("Live", "실시간");
 
     public PointCollection CpuHistoryPoints
     {
@@ -285,13 +317,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool CanRequestElevation => !isElevated;
 
-    public string ElevationLabel => isElevated ? "관리자 권한 실행 중" : "일반 사용자 권한";
+    public string ElevationLabel => isElevated
+        ? LocalizationManager.T("Running as Administrator", "관리자 권한 실행 중")
+        : LocalizationManager.T("Standard User", "일반 사용자 권한");
 
-    public string LastUpdatedDisplay
-    {
-        get => lastUpdatedDisplay;
-        private set => SetProperty(ref lastUpdatedDisplay, value);
-    }
+    public string LastUpdatedDisplay => lastCapturedAt is { } ts
+        ? LocalizationManager.T($"Updated {ts.ToLocalTime():HH:mm:ss}", $"갱신 {ts.ToLocalTime():HH:mm:ss}")
+        : LocalizationManager.T("Connecting...", "연결 대기 중...");
 
     public string? FeedErrorMessage
     {
@@ -310,7 +342,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsInitialLoading => processes.Count == 0 && FeedErrorMessage is null;
     public bool HasNoFilteredResults => processes.Count > 0 && ProcessesView.IsEmpty;
 
-    public string CountSummary => $"전체 {TotalCount}개 · 정리 안전 {SafeCount}개";
+    public string CountSummary => LocalizationManager.T(
+        $"{TotalCount} processes · {SafeCount} safe",
+        $"전체 {TotalCount}개 · 정리 안전 {SafeCount}개");
 
     public async Task StartAsync()
     {
@@ -345,7 +379,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (dispatcher is not null)
             {
                 await dispatcher.InvokeAsync(() =>
-                    FeedErrorMessage = $"모니터링 데이터를 불러오는 중 오류가 발생했습니다: {ex.Message}");
+                    FeedErrorMessage = LocalizationManager.T(
+                        $"Failed to load monitoring data: {ex.Message}",
+                        $"모니터링 데이터를 불러오는 중 오류가 발생했습니다: {ex.Message}"));
             }
         }
     }
@@ -535,7 +571,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         IsElevated = summary.IsElevated;
-        LastUpdatedDisplay = $"갱신 {capturedAt.ToLocalTime():HH:mm:ss}";
+        lastCapturedAt = capturedAt;
+        OnPropertyChanged(nameof(LastUpdatedDisplay));
     }
 
     private void RecordCpuSample(double cpuPercent)
@@ -607,7 +644,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (item.Identity is not { } identity)
         {
-            DetailViewModel.ApplyDetail(null, "프로세스 생성 시각을 확인할 수 없어 상세 조회 및 제어가 잠겨 있습니다.");
+            DetailViewModel.ApplyDetail(null, LocalizationManager.T(
+                "Process creation time is unavailable; details and actions are locked.",
+                "프로세스 생성 시각을 확인할 수 없어 상세 조회 및 제어가 잠겨 있습니다."));
             return;
         }
 
@@ -618,7 +657,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 return;
 
             if (detail is null)
-                DetailViewModel.ApplyDetail(null, "선택한 프로세스가 이미 종료되었거나 PID가 변경되었습니다.");
+                DetailViewModel.ApplyDetail(null, LocalizationManager.T(
+                    "The selected process has exited or its PID was reused.",
+                    "선택한 프로세스가 이미 종료되었거나 PID가 변경되었습니다."));
             else
                 DetailViewModel.ApplyDetail(detail);
         }
@@ -629,7 +670,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             if (!token.IsCancellationRequested && ReferenceEquals(selectedProcess, item))
-                DetailViewModel.ApplyDetail(null, $"상세 정보를 불러오지 못했습니다: {ex.Message}");
+                DetailViewModel.ApplyDetail(null, LocalizationManager.T(
+                    $"Failed to load details: {ex.Message}",
+                    $"상세 정보를 불러오지 못했습니다: {ex.Message}"));
         }
     }
 
@@ -697,6 +740,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ToggleTheme() => IsDarkTheme = !IsDarkTheme;
 
+    private void ToggleLanguage() => CurrentLanguage = IsKorean ? "en" : "ko";
+
+    private void NotifyLanguageChanged()
+    {
+        OnPropertyChanged(nameof(IsKorean));
+        OnPropertyChanged(nameof(LanguageToggleLabel));
+        OnPropertyChanged(nameof(ThemeToggleLabel));
+        OnPropertyChanged(nameof(GroupingToggleLabel));
+        OnPropertyChanged(nameof(PauseButtonLabel));
+        OnPropertyChanged(nameof(LiveStatusText));
+        OnPropertyChanged(nameof(ElevationLabel));
+        OnPropertyChanged(nameof(CountSummary));
+        OnPropertyChanged(nameof(LastUpdatedDisplay));
+        foreach (var p in processes)
+            p.NotifyLanguageChanged();
+        DetailViewModel.RefreshFromItem();
+        if (selectedProcess is not null)
+            _ = LoadDetailForSelectionAsync(selectedProcess);
+    }
+
     private void ResetFilters()
     {
         ActiveFilter = ProcessQuickFilter.All;
@@ -746,7 +809,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         isExecutingAction = true;
         ExecuteSelectedActionCommand.RaiseCanExecuteChanged();
-        DetailViewModel.SetActionProgress(true, "안전 검증 및 작업 실행 중...", false);
+        DetailViewModel.SetActionProgress(true, LocalizationManager.T("Verifying safety & executing...", "안전 검증 및 작업 실행 중..."), false);
 
         try
         {
@@ -763,7 +826,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 };
                 if (confirmationHandler(step2Request))
                 {
-                    DetailViewModel.SetActionProgress(true, "동일 프로세스 재검증 및 강제 종료 중...", true);
+                    DetailViewModel.SetActionProgress(true, LocalizationManager.T("Re-verifying process & force terminating...", "동일 프로세스 재검증 및 강제 종료 중..."), true);
                     var forced = await controller.ExecuteAsync(new ProcessActionRequest(id, RecommendedAction.Close, true), CancellationToken.None).ConfigureAwait(true);
                     bool forcedWarn = forced.Outcome is not (ProcessActionOutcome.ClosedGracefully or ProcessActionOutcome.TerminatedForced or ProcessActionOutcome.Restarted);
                     DetailViewModel.SetActionProgress(false, forced.Message, forcedWarn);
@@ -776,7 +839,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            DetailViewModel.SetActionProgress(false, $"작업 실행 중 오류가 발생했습니다: {ex.Message}", true);
+            DetailViewModel.SetActionProgress(false, LocalizationManager.T(
+                $"Action failed: {ex.Message}",
+                $"작업 실행 중 오류가 발생했습니다: {ex.Message}"), true);
         }
         finally
         {
@@ -804,8 +869,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
 
         var confirm = MessageBox.Show(
-            "관리자 권한으로 ClearTask를 다시 시작할까요?\n\n관리자 권한에서는 Windows 보안·시스템 프로세스의 세부 정보를 더 정확하게 확인할 수 있습니다.",
-            "ClearTask — 관리자 권한 전환",
+            LocalizationManager.T(
+                "Restart ClearTask as Administrator?\n\nElevated mode lets ClearTask inspect protected Windows security and system processes more accurately.",
+                "관리자 권한으로 ClearTask를 다시 시작할까요?\n\n관리자 권한에서는 Windows 보안·시스템 프로세스의 세부 정보를 더 정확하게 확인할 수 있습니다."),
+            LocalizationManager.T("ClearTask — Restart as Administrator", "ClearTask — 관리자 권한 전환"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question,
             MessageBoxResult.No);
@@ -820,10 +887,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Application.Current?.Shutdown();
                 break;
             case Services.ElevationRelaunchStatus.CancelledByUser:
-                ElevationNoticeMessage = "관리자 권한 전환이 취소되어 일반 권한으로 계속 실행합니다.";
+                ElevationNoticeMessage = LocalizationManager.T(
+                    "Elevation was canceled; continuing with standard user privileges.",
+                    "관리자 권한 전환이 취소되어 일반 권한으로 계속 실행합니다.");
                 break;
             default:
-                ElevationNoticeMessage = $"관리자 권한 전환을 시작하지 못했습니다: {relaunch.ErrorMessage}";
+                ElevationNoticeMessage = LocalizationManager.T(
+                    $"Failed to restart as Administrator: {relaunch.ErrorMessage}",
+                    $"관리자 권한 전환을 시작하지 못했습니다: {relaunch.ErrorMessage}");
                 break;
         }
     }

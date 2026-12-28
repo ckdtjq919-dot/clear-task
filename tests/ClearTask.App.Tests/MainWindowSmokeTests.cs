@@ -23,7 +23,7 @@ public sealed class MainWindowSmokeTests(WpfHost host)
     {
         var app = Application.Current;
         Assert.Same(typeof(App).Assembly, Application.ResourceAssembly);
-        foreach (var file in new[] { "Colors.Light.xaml", "Icons.xaml", "Styles.xaml", "Strings.ko.xaml" })
+        foreach (var file in new[] { "Colors.Light.xaml", "Icons.xaml", "Styles.xaml", "Strings.en.xaml" })
             Assert.Contains(app.Resources.MergedDictionaries, d => d.Source.OriginalString.EndsWith(file));
 
         var normal = Row(1) with { DisplayName = "Service host", GroupId = null, PrivateWorkingSetBytes = 512L << 20 };

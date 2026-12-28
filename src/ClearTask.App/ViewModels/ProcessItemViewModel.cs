@@ -1,5 +1,6 @@
 using System.Globalization;
 using ClearTask.App.Infrastructure;
+using ClearTask.App.Services;
 using ClearTask.Core;
 
 namespace ClearTask.App.ViewModels;
@@ -21,7 +22,9 @@ public sealed class ProcessItemViewModel : ObservableObject
     public IReadOnlyList<ProcessRow> GroupMembers => groupMembers;
     public int MemberCount => groupMembers.Count;
     public bool IsGroupRow => groupMembers.Count > 1;
-    public string MemberCountBadge => groupMembers.Count > 1 ? $"{groupMembers.Count}개" : string.Empty;
+    public string MemberCountBadge => groupMembers.Count > 1
+        ? LocalizationManager.T($"{groupMembers.Count}", $"{groupMembers.Count}개")
+        : string.Empty;
 
     public ProcessIdentity? Identity => row.Identity;
     public uint ProcessId => row.ProcessId;
@@ -46,8 +49,8 @@ public sealed class ProcessItemViewModel : ObservableObject
     public string SecondaryLine =>
         IsGroupRow
             ? string.IsNullOrWhiteSpace(row.Description)
-                ? $"프로세스 {MemberCount}개 묶음 · {row.ExecutableName}"
-                : $"{row.Description} · 프로세스 {MemberCount}개"
+                ? LocalizationManager.T($"{MemberCount} grouped processes · {row.ExecutableName}", $"프로세스 {MemberCount}개 묶음 · {row.ExecutableName}")
+                : LocalizationManager.T($"{row.Description} · {MemberCount} processes", $"{row.Description} · 프로세스 {MemberCount}개")
             : string.IsNullOrWhiteSpace(row.Description)
                 ? $"{row.ExecutableName} · PID {row.ProcessId}"
                 : $"{row.Description} · {row.ExecutableName}";
@@ -63,11 +66,11 @@ public sealed class ProcessItemViewModel : ObservableObject
 
     public string SafetyBadgeText => row.Level switch
     {
-        SafetyLevel.Safe => "안전",
-        SafetyLevel.Caution => "주의",
-        SafetyLevel.Discouraged => "비권장",
-        SafetyLevel.Forbidden => "절대 금지",
-        _ => "확인 필요"
+        SafetyLevel.Safe => LocalizationManager.T("Safe", "안전"),
+        SafetyLevel.Caution => LocalizationManager.T("Caution", "주의"),
+        SafetyLevel.Discouraged => LocalizationManager.T("Discouraged", "비권장"),
+        SafetyLevel.Forbidden => LocalizationManager.T("Forbidden", "절대 금지"),
+        _ => LocalizationManager.T("Review", "확인 필요")
     };
 
     public string TopConsumerMetric =>
@@ -87,6 +90,13 @@ public sealed class ProcessItemViewModel : ObservableObject
         || (row.DiskBytesPerSecond ?? 0L) >= 10L * 1024L * 1024L;
 
     public void NotifyThemeChanged() => OnPropertyChanged(nameof(Level));
+
+    public void NotifyLanguageChanged()
+    {
+        OnPropertyChanged(nameof(MemberCountBadge));
+        OnPropertyChanged(nameof(SecondaryLine));
+        OnPropertyChanged(nameof(SafetyBadgeText));
+    }
 
     public int SafetySortOrder => row.Level switch
     {

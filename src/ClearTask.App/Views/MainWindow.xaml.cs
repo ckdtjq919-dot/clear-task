@@ -65,6 +65,13 @@ public partial class MainWindow : Window
         {
             viewModel.ToggleThemeCommand.Execute(null);
             e.Handled = true;
+            return;
+        }
+
+        if (modifiers == ModifierKeys.Alt && e.SystemKey == Key.L)
+        {
+            viewModel.ToggleLanguageCommand.Execute(null);
+            e.Handled = true;
         }
     }
 

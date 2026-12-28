@@ -5,25 +5,66 @@
     <sys:String x:Key="StrAppTitle">ClearTask — 쉬운 Windows 작업 관리자</sys:String>
     <sys:String x:Key="StrSearchPlaceholder">이름, 역할, 파일명, 제작사 또는 PID 검색</sys:String>
 
+    <!-- Navigation Rail -->
     <sys:String x:Key="StrFilterAll">전체 프로세스</sys:String>
     <sys:String x:Key="StrFilterSafe">정리 안전</sys:String>
     <sys:String x:Key="StrFilterKoreaSecurity">한국 보안 모듈</sys:String>
     <sys:String x:Key="StrFilterAttention">확인 필요</sys:String>
+    <sys:String x:Key="StrSystemResources">시스템 자원</sys:String>
+    <sys:String x:Key="StrCpuLabel">CPU</sys:String>
+    <sys:String x:Key="StrMemoryLabel">메모리</sys:String>
+    <sys:String x:Key="StrIoLabel">I/O</sys:String>
+    <sys:String x:Key="StrSafetyLabel">종료 안전성</sys:String>
+    <sys:String x:Key="StrTopConsumersTitle">자원 점유 상위 3</sys:String>
+    <sys:String x:Key="StrSwitchToAdmin">관리자 권한으로 전환</sys:String>
 
+    <!-- Workspace Toolbar & Columns -->
+    <sys:String x:Key="StrColProcessRole">프로세스 · 역할 설명</sys:String>
+    <sys:String x:Key="StrSortMemoryDesc">메모리 높은 순</sys:String>
+    <sys:String x:Key="StrSortCpuDesc">CPU 높은 순</sys:String>
+    <sys:String x:Key="StrSortIoDesc">I/O 높은 순</sys:String>
+    <sys:String x:Key="StrSortSafetyAsc">정리 안전 순</sys:String>
+    <sys:String x:Key="StrSortNameAsc">이름 순</sys:String>
+
+    <!-- Tooltips -->
     <sys:String x:Key="StrCpuTooltip">전체 논리 프로세서 대비 CPU 점유율입니다. '-'는 초기 측정 중이거나 권한 제한으로 확인 불가한 상태입니다.</sys:String>
     <sys:String x:Key="StrMemoryTooltip">Windows 작업 관리자 기준과 동일한 Private Working Set 메모리 사용량입니다.</sys:String>
     <sys:String x:Key="StrIoTooltip">프로세스의 초당 읽기·쓰기 전송량(I/O)입니다. 파일 디스크 I/O 외에 네트워크·파이프 전송이 포함될 수 있으며, '-'는 미측정·권한 제한, '0 B/s'는 유휴 상태입니다.</sys:String>
     <sys:String x:Key="StrSafetyTooltip">신원 검증(경로·서명·부모·서비스)과 시스템 영향도를 기준으로 4단계 안전 등급을 안내합니다.</sys:String>
+    <sys:String x:Key="StrGroupingTooltip">같은 앱의 여러 프로세스를 하나로 묶어 보거나 개별 프로세스로 펼쳐 봅니다.</sys:String>
+    <sys:String x:Key="StrElevationTooltip">관리자 권한으로 다시 시작해 보호된 시스템 프로세스의 세부 정보를 확인합니다.</sys:String>
+    <sys:String x:Key="StrThemeTooltip">라이트 모드와 다크 모드를 전환합니다 (Alt+D).</sys:String>
+    <sys:String x:Key="StrPauseTooltip">실시간 모니터링을 일시 정지하거나 재개합니다 (F5).</sys:String>
+    <sys:String x:Key="StrLanguageTooltip">표시 언어를 영어(English)와 한국어로 전환합니다 (Alt+L).</sys:String>
 
+    <!-- Loading & Empty States -->
     <sys:String x:Key="StrInitialLoadingTitle">실행 중인 프로세스를 불러오는 중...</sys:String>
     <sys:String x:Key="StrInitialLoadingBody">Windows 프로세스 목록과 오프라인 디지털 서명 정보를 안전하게 확인하고 있습니다.</sys:String>
     <sys:String x:Key="StrEmptyFilterTitle">조건에 맞는 프로세스가 없습니다</sys:String>
     <sys:String x:Key="StrEmptyFilterBody">검색어를 바꾸거나 필터를 초기화하면 전체 실행 목록을 다시 볼 수 있습니다.</sys:String>
     <sys:String x:Key="StrResetFiltersButton">필터 초기화</sys:String>
 
+    <!-- Inspector Panel -->
     <sys:String x:Key="StrSelectPromptTitle">프로세스를 선택해 보세요</sys:String>
     <sys:String x:Key="StrSelectPromptBody">목록에서 항목을 선택하면 쉬운 역할 설명, 신원 검증 상태, 끄면 생기는 일을 확인할 수 있습니다.</sys:String>
+    <sys:String x:Key="StrMismatchTitle">신원 불일치 감지 (사칭 가능성 점검 필요)</sys:String>
+    <sys:String x:Key="StrImpactHeading">끄면 생기는 일</sys:String>
+    <sys:String x:Key="StrGroupedChildrenTitle">묶인 하위 프로세스</sys:String>
+    <sys:String x:Key="StrExpandGroupButton">개별 펼치기</sys:String>
+    <sys:String x:Key="StrHostedServicesTitle">호스팅 중인 Windows 서비스</sys:String>
+    <sys:String x:Key="StrMetaSignature">서명 상태</sys:String>
+    <sys:String x:Key="StrMetaPublisher">제작사</sys:String>
+    <sys:String x:Key="StrMetaPath">실행 경로</sys:String>
+    <sys:String x:Key="StrMetaParent">부모 프로세스</sys:String>
+    <sys:String x:Key="StrDetailLoading">상세 정보를 확인하는 중...</sys:String>
+    <sys:String x:Key="StrAccessDeniedTitle">일반 권한으로 세부 정보가 제한됨</sys:String>
+    <sys:String x:Key="StrAccessDeniedBody">관리자 권한으로 다시 시작하면 보호된 시스템 프로세스의 서명과 경로를 확인할 수 있습니다.</sys:String>
     <sys:String x:Key="StrActionFooterNote">실행 직전 PID·생성 시각·경로·서명·Critical 여부를 재검증하며 일반 앱은 정상 종료(WM_CLOSE)를 우선 시도합니다.</sys:String>
-    <sys:String x:Key="StrShortcutHint">Ctrl+F 검색 · Esc 초기화 · F5 일시정지 · Alt+D 테마</sys:String>
+    <sys:String x:Key="StrShortcutHint">Ctrl+F 검색 · Esc 초기화 · F5 일시정지 · Alt+D 테마 · Alt+L 언어</sys:String>
+
+    <!-- Confirmation Dialog -->
+    <sys:String x:Key="StrDialogTitle">ClearTask — 작업 제어 확인</sys:String>
+    <sys:String x:Key="StrDialogCancel">취소</sys:String>
+    <sys:String x:Key="StrDialogForceAck">저장하지 않은 작업이 유실될 수 있음을 이해했습니다.</sys:String>
 
 </ResourceDictionary>

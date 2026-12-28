@@ -101,10 +101,10 @@ public sealed class MainViewModelStateTests(WpfHost host)
         await vm.StartAsync();
         Assert.Equal(2, vm.KoreaSecurityCount);
         Assert.Equal(3, vm.AttentionCount);
-        Assert.Equal("실시간", vm.LiveStatusText);
+        Assert.Equal("Live", vm.LiveStatusText);
         vm.TogglePauseCommand.Execute(null);
-        Assert.Equal("일시 정지", vm.LiveStatusText);
+        Assert.Equal("Paused", vm.LiveStatusText);
         vm.TogglePauseCommand.Execute(null);
-        Assert.Equal("실시간", vm.LiveStatusText);
+        Assert.Equal("Live", vm.LiveStatusText);
     });
 }

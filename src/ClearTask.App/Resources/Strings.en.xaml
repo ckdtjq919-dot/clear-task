@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="StrAppTitle">ClearTask — Beginner-Friendly Windows Task Manager</sys:String>
+    <sys:String x:Key="StrSearchPlaceholder">Search by name, role, file, publisher, or PID</sys:String>
+
+    <!-- Navigation Rail -->
+    <sys:String x:Key="StrFilterAll">All Processes</sys:String>
+    <sys:String x:Key="StrFilterSafe">Safe to Close</sys:String>
+    <sys:String x:Key="StrFilterKoreaSecurity">Korea Security</sys:String>
+    <sys:String x:Key="StrFilterAttention">Needs Review</sys:String>
+    <sys:String x:Key="StrSystemResources">System Resources</sys:String>
+    <sys:String x:Key="StrCpuLabel">CPU</sys:String>
+    <sys:String x:Key="StrMemoryLabel">Memory</sys:String>
+    <sys:String x:Key="StrIoLabel">I/O</sys:String>
+    <sys:String x:Key="StrSafetyLabel">Safety</sys:String>
+    <sys:String x:Key="StrTopConsumersTitle">Top 3 Consumers</sys:String>
+    <sys:String x:Key="StrSwitchToAdmin">Restart as Admin</sys:String>
+
+    <!-- Workspace Toolbar & Columns -->
+    <sys:String x:Key="StrColProcessRole">Process · Role</sys:String>
+    <sys:String x:Key="StrSortMemoryDesc">Highest Memory</sys:String>
+    <sys:String x:Key="StrSortCpuDesc">Highest CPU</sys:String>
+    <sys:String x:Key="StrSortIoDesc">Highest I/O</sys:String>
+    <sys:String x:Key="StrSortSafetyAsc">Safest First</sys:String>
+    <sys:String x:Key="StrSortNameAsc">Name (A–Z)</sys:String>
+
+    <!-- Tooltips -->
+    <sys:String x:Key="StrCpuTooltip">CPU share across all logical processors. '-' indicates initial sampling or restricted access.</sys:String>
+    <sys:String x:Key="StrMemoryTooltip">Private Working Set memory usage matching Windows Task Manager.</sys:String>
+    <sys:String x:Key="StrIoTooltip">Per-second read/write transfer rate (I/O). Includes disk and may include network/pipe I/O; '-' is unavailable, '0 B/s' is idle.</sys:String>
+    <sys:String x:Key="StrSafetyTooltip">4-level safety rating based on multi-signal offline verification and system impact.</sys:String>
+    <sys:String x:Key="StrGroupingTooltip">Group multiple processes of the same verified app or expand individual processes.</sys:String>
+    <sys:String x:Key="StrElevationTooltip">Restart ClearTask as Administrator to inspect protected system processes.</sys:String>
+    <sys:String x:Key="StrThemeTooltip">Switch between Light and Dark themes (Alt+D).</sys:String>
+    <sys:String x:Key="StrPauseTooltip">Pause or resume live monitoring (F5).</sys:String>
+    <sys:String x:Key="StrLanguageTooltip">Switch display language between English and Korean (Alt+L).</sys:String>
+
+    <!-- Loading & Empty States -->
+    <sys:String x:Key="StrInitialLoadingTitle">Loading running processes...</sys:String>
+    <sys:String x:Key="StrInitialLoadingBody">Safely checking active Windows processes and offline digital signatures.</sys:String>
+    <sys:String x:Key="StrEmptyFilterTitle">No matching processes</sys:String>
+    <sys:String x:Key="StrEmptyFilterBody">Try a different search query or reset filters to view all running processes.</sys:String>
+    <sys:String x:Key="StrResetFiltersButton">Reset Filters</sys:String>
+
+    <!-- Inspector Panel -->
+    <sys:String x:Key="StrSelectPromptTitle">Select a process</sys:String>
+    <sys:String x:Key="StrSelectPromptBody">Click any process to see its plain-language role, verification status, and what happens if closed.</sys:String>
+    <sys:String x:Key="StrMismatchTitle">Identity mismatch detected (verify authenticity)</sys:String>
+    <sys:String x:Key="StrImpactHeading">What happens if closed</sys:String>
+    <sys:String x:Key="StrGroupedChildrenTitle">Grouped Child Processes</sys:String>
+    <sys:String x:Key="StrExpandGroupButton">Expand</sys:String>
+    <sys:String x:Key="StrHostedServicesTitle">Hosted Windows Services</sys:String>
+    <sys:String x:Key="StrMetaSignature">Signature</sys:String>
+    <sys:String x:Key="StrMetaPublisher">Publisher</sys:String>
+    <sys:String x:Key="StrMetaPath">Location</sys:String>
+    <sys:String x:Key="StrMetaParent">Parent</sys:String>
+    <sys:String x:Key="StrDetailLoading">Checking process details...</sys:String>
+    <sys:String x:Key="StrAccessDeniedTitle">Restricted under standard privileges</sys:String>
+    <sys:String x:Key="StrAccessDeniedBody">Restart ClearTask as Administrator to inspect signatures and file paths of protected system processes.</sys:String>
+    <sys:String x:Key="StrActionFooterNote">Re-verifies PID, creation time, path, signature, and Critical status right before execution; standard apps receive a graceful close (WM_CLOSE) first.</sys:String>
+    <sys:String x:Key="StrShortcutHint">Ctrl+F Search · Esc Clear · F5 Pause · Alt+D Theme · Alt+L Lang</sys:String>
+
+    <!-- Confirmation Dialog -->
+    <sys:String x:Key="StrDialogTitle">ClearTask — Confirm Action</sys:String>
+    <sys:String x:Key="StrDialogCancel">Cancel</sys:String>
+    <sys:String x:Key="StrDialogForceAck">I understand unsaved work may be lost.</sys:String>
+
+</ResourceDictionary>

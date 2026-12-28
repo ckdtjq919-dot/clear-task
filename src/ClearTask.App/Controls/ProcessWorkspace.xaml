@@ -53,8 +53,8 @@
                                      Background="Transparent"
                                      FontSize="12.5"
                                      VerticalContentAlignment="Center"
-                                     AutomationProperties.Name="프로세스 검색" />
-                            <TextBlock Text="{StaticResource StrSearchPlaceholder}"
+                                     AutomationProperties.Name="Search processes" />
+                            <TextBlock Text="{DynamicResource StrSearchPlaceholder}"
                                        IsHitTestVisible="False"
                                        Foreground="{DynamicResource TextMutedBrush}"
                                        FontSize="12"
@@ -77,7 +77,7 @@
                                 FocusVisualStyle="{StaticResource AccessibleFocusVisualStyle}"
                                 Command="{Binding ClearSearchCommand}"
                                 Visibility="{Binding SearchQuery, Converter={StaticResource HasContentToVisConverter}}"
-                                AutomationProperties.Name="검색어 지우기">
+                                AutomationProperties.Name="Clear search">
                             <Path Data="{StaticResource IconClose}" Width="10" Height="10" Stretch="Uniform"
                                   Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" />
                         </Button>
@@ -89,8 +89,8 @@
                     <Button Command="{Binding ToggleGroupingCommand}"
                             Style="{StaticResource SubtleButtonStyle}"
                             Height="32" Margin="0,0,8,0"
-                            ToolTip="같은 앱의 여러 프로세스를 하나로 묶어 보거나 개별 프로세스로 펼쳐 봅니다."
-                            AutomationProperties.Name="앱 단위 묶어보기 전환">
+                            ToolTip="{DynamicResource StrGroupingTooltip}"
+                            AutomationProperties.Name="Toggle App Grouping">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconGroup}" Width="13" Height="13" Stretch="Uniform"
                                   Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.4" StrokeLineJoin="Round"
@@ -99,16 +99,16 @@
                         </StackPanel>
                     </Button>
 
-                    <ComboBox Width="126" Height="32"
+                    <ComboBox Width="134" Height="32"
                               Style="{StaticResource SubtleComboBoxStyle}"
                               SelectedValuePath="Tag"
                               SelectedValue="{Binding SortMode}"
-                              AutomationProperties.Name="정렬 기준">
-                        <ComboBoxItem Content="메모리 높은 순" Tag="{x:Static vm:ProcessSortMode.MemoryDesc}" />
-                        <ComboBoxItem Content="CPU 높은 순" Tag="{x:Static vm:ProcessSortMode.CpuDesc}" />
-                        <ComboBoxItem Content="I/O 높은 순" Tag="{x:Static vm:ProcessSortMode.IoDesc}" />
-                        <ComboBoxItem Content="정리 안전 순" Tag="{x:Static vm:ProcessSortMode.SafetyAsc}" />
-                        <ComboBoxItem Content="이름 순" Tag="{x:Static vm:ProcessSortMode.NameAsc}" />
+                              AutomationProperties.Name="Sort Order">
+                        <ComboBoxItem Content="{DynamicResource StrSortMemoryDesc}" Tag="{x:Static vm:ProcessSortMode.MemoryDesc}" />
+                        <ComboBoxItem Content="{DynamicResource StrSortCpuDesc}" Tag="{x:Static vm:ProcessSortMode.CpuDesc}" />
+                        <ComboBoxItem Content="{DynamicResource StrSortIoDesc}" Tag="{x:Static vm:ProcessSortMode.IoDesc}" />
+                        <ComboBoxItem Content="{DynamicResource StrSortSafetyAsc}" Tag="{x:Static vm:ProcessSortMode.SafetyAsc}" />
+                        <ComboBoxItem Content="{DynamicResource StrSortNameAsc}" Tag="{x:Static vm:ProcessSortMode.NameAsc}" />
                     </ComboBox>
                 </StackPanel>
             </Grid>
@@ -141,13 +141,13 @@
                     <ColumnDefinition Width="58" />
                     <ColumnDefinition Width="86" />
                     <ColumnDefinition Width="78" />
-                    <ColumnDefinition Width="96" />
+                    <ColumnDefinition Width="106" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="프로세스 · 역할 설명" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
-                <TextBlock Grid.Column="1" Text="CPU" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{StaticResource StrCpuTooltip}" />
-                <TextBlock Grid.Column="2" Text="메모리" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{StaticResource StrMemoryTooltip}" />
-                <TextBlock Grid.Column="3" Text="I/O" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{StaticResource StrIoTooltip}" />
-                <TextBlock Grid.Column="4" Text="종료 안전성" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{StaticResource StrSafetyTooltip}" />
+                <TextBlock Grid.Column="0" Text="{DynamicResource StrColProcessRole}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
+                <TextBlock Grid.Column="1" Text="{DynamicResource StrCpuLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{DynamicResource StrCpuTooltip}" />
+                <TextBlock Grid.Column="2" Text="{DynamicResource StrMemoryLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{DynamicResource StrMemoryTooltip}" />
+                <TextBlock Grid.Column="3" Text="{DynamicResource StrIoLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{DynamicResource StrIoTooltip}" />
+                <TextBlock Grid.Column="4" Text="{DynamicResource StrSafetyLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" ToolTip="{DynamicResource StrSafetyTooltip}" />
             </Grid>
         </Border>
 
@@ -162,7 +162,7 @@
                  ScrollViewer.CanContentScroll="True"
                  VirtualizingStackPanel.IsVirtualizing="True"
                  VirtualizingStackPanel.VirtualizationMode="Recycling"
-                 AutomationProperties.Name="실행 중인 프로세스 목록">
+                 AutomationProperties.Name="Running processes list">
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <Grid>
@@ -171,7 +171,7 @@
                             <ColumnDefinition Width="58" />
                             <ColumnDefinition Width="86" />
                             <ColumnDefinition Width="78" />
-                            <ColumnDefinition Width="96" />
+                            <ColumnDefinition Width="106" />
                         </Grid.ColumnDefinitions>
 
                         <!-- Process Name + Role -->
@@ -267,9 +267,9 @@
                          Foreground="{DynamicResource AccentBrush}"
                          Background="{DynamicResource MeterTrackBrush}"
                          BorderThickness="0" Margin="0,0,0,14" />
-            <TextBlock Text="{StaticResource StrInitialLoadingTitle}" FontSize="14.5" FontWeight="SemiBold"
+            <TextBlock Text="{DynamicResource StrInitialLoadingTitle}" FontSize="14.5" FontWeight="SemiBold"
                        HorizontalAlignment="Center" Margin="0,0,0,6" />
-            <TextBlock Text="{StaticResource StrInitialLoadingBody}" FontSize="12"
+            <TextBlock Text="{DynamicResource StrInitialLoadingBody}" FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        TextWrapping="Wrap" TextAlignment="Center" MaxWidth="320" />
         </StackPanel>
@@ -280,16 +280,16 @@
             <Path Data="{StaticResource IconSearch}" Width="24" Height="24" Stretch="Uniform"
                   Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.4"
                   StrokeStartLineCap="Round" HorizontalAlignment="Center" Margin="0,0,0,10" />
-            <TextBlock Text="{StaticResource StrEmptyFilterTitle}" FontSize="14.5" FontWeight="SemiBold"
+            <TextBlock Text="{DynamicResource StrEmptyFilterTitle}" FontSize="14.5" FontWeight="SemiBold"
                        HorizontalAlignment="Center" Margin="0,0,0,6" />
-            <TextBlock Text="{StaticResource StrEmptyFilterBody}" FontSize="12"
+            <TextBlock Text="{DynamicResource StrEmptyFilterBody}" FontSize="12"
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        TextWrapping="Wrap" TextAlignment="Center" MaxWidth="310" Margin="0,0,0,14" />
-            <Button Content="{StaticResource StrResetFiltersButton}"
+            <Button Content="{DynamicResource StrResetFiltersButton}"
                     Command="{Binding ResetFiltersCommand}"
                     Style="{StaticResource SubtleButtonStyle}"
                     HorizontalAlignment="Center"
-                    AutomationProperties.Name="검색어와 필터 초기화" />
+                    AutomationProperties.Name="Reset search and filters" />
         </StackPanel>
 
         <!-- Row 4: Slim Status Footer -->
@@ -306,7 +306,7 @@
                                Foreground="{DynamicResource TextMutedBrush}"
                                Typography.NumeralAlignment="Tabular" />
                 </StackPanel>
-                <TextBlock Text="{StaticResource StrShortcutHint}"
+                <TextBlock Text="{DynamicResource StrShortcutHint}"
                            DockPanel.Dock="Right" HorizontalAlignment="Right"
                            FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
             </DockPanel>
