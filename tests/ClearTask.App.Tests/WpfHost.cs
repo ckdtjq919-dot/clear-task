@@ -1,11 +1,13 @@
+using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using Xunit;
 
 namespace ClearTask.App.Tests;
 
-// StartAsync posts snapshots to Application.Current.Dispatcher. Host a real dispatcher
-// on one STA thread without starting App.xaml, showing a window or requesting elevation.
+[CollectionDefinition(nameof(WpfHost))]
+public sealed class WpfCollection : ICollectionFixture<WpfHost> { }
+
 public sealed class WpfHost : IAsyncLifetime
 {
     private readonly TaskCompletionSource<Dispatcher> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -24,7 +26,30 @@ public sealed class WpfHost : IAsyncLifetime
     {
         try
         {
-            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            // WPF only permits an explicit resource assembly when there is no entry assembly.
+            var entry = Assembly.GetEntryAssembly();
+            try
+            {
+                Assembly.SetEntryAssembly(null);
+                Application.ResourceAssembly = typeof(App).Assembly;
+            }
+            finally
+            {
+                Assembly.SetEntryAssembly(entry);
+            }
+
+            // Application queues OnStartup in its constructor. Cancel it before pumping
+            // the dispatcher so the production feed and window never start.
+            var hooks = Dispatcher.CurrentDispatcher.Hooks;
+            List<DispatcherOperation> posted = [];
+            void Capture(object? sender, DispatcherHookEventArgs e) => posted.Add(e.Operation);
+            hooks.OperationPosted += Capture;
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            hooks.OperationPosted -= Capture;
+            var startup = posted.Single();
+            if (!startup.Abort())
+                throw new InvalidOperationException("Could not suppress App.OnStartup.");
+            app.InitializeComponent();
             ready.SetResult(app.Dispatcher);
             app.Run();
             stopped.TrySetResult();

@@ -2,22 +2,13 @@ using ClearTask.App.ViewModels;
 using ClearTask.App.Views;
 using ClearTask.Core;
 using Xunit;
+using static ClearTask.App.Tests.ViewModelScenario;
 
 namespace ClearTask.App.Tests;
 
-public sealed class MainViewModelTests(WpfHost host) : IClassFixture<WpfHost>
+[Collection(nameof(WpfHost))]
+public sealed class MainViewModelTests(WpfHost host)
 {
-    private static ProcessRow Row(uint pid) => new(new(pid, 1000 + pid), pid,
-        "chrome.exe", "Chrome", "Example Publisher", "browser", "app.chrome", ["browser"],
-        2, 1024, VerificationState.Verified, "확인", SafetyLevel.Safe, "웹 브라우저",
-        "탭 닫힘", RecommendedAction.Close, true);
-
-    private static ProcessSnapshot Snapshot(long sequence, params ProcessRow[] rows) =>
-        new(sequence, DateTimeOffset.UnixEpoch.AddSeconds(sequence), new(sequence, 1000, 500, false), rows);
-
-    private static ProcessItemViewModel[] Visible(MainViewModel vm) =>
-        vm.ProcessesView.Cast<ProcessItemViewModel>().ToArray();
-
     [Fact]
     public Task UnverifiedProcessesCannotJoinTrustedGroupOrEachOther() => host.OnUiThread(async () =>
     {
