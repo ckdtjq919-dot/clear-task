@@ -16,18 +16,20 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
     private readonly IProcessMatcher? matcher;
     private readonly bool batchServices;
     private readonly bool enableActions;
-    private readonly string language;
+    private readonly ProcessLanguage processLanguage;
     private readonly ISafetyPolicy policy = new SafetyPolicy();
 
     public WindowsProcessFeed(string language = "ko", Func<TimeSpan>? intervalProvider = null,
-        IProcessDatabase? database = null, IProcessMatcher? matcher = null, bool enableActions = false)
+        IProcessDatabase? database = null, IProcessMatcher? matcher = null, bool enableActions = false,
+        Func<string>? languageProvider = null)
         : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, new SignatureCache(Authenticode.Check).Get, language, intervalProvider, SystemReader.StillAlive,
-            database, matcher, enableActions) { batchServices = true; }
+            database, matcher, enableActions, languageProvider) { batchServices = true; }
 
     internal WindowsProcessFeed(Func<Frame> read, Func<ProcessIdentity, ImageInfo> inspect,
         Func<uint, IReadOnlyList<string>?> services, Func<string?, SignatureInfo> signature,
         string language = "ko", Func<TimeSpan>? intervalProvider = null, Func<ProcessIdentity, bool?>? alive = null,
-        IProcessDatabase? database = null, IProcessMatcher? matcher = null, bool enableActions = false)
+        IProcessDatabase? database = null, IProcessMatcher? matcher = null, bool enableActions = false,
+        Func<string>? languageProvider = null)
     {
         if ((database == null) != (matcher == null))
             throw new ArgumentException("Supply both database and matcher.");
@@ -40,7 +42,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         this.inspect = inspect;
         this.services = services;
         this.signature = signature;
-        this.language = language;
+        processLanguage = new(language, languageProvider);
     }
 
     public async IAsyncEnumerable<ProcessSnapshot> WatchAsync(
@@ -78,6 +80,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
     internal ProcessSnapshot Build(Frame frame, Frame? previous,
         Dictionary<ProcessIdentity, ImageInfo> cache, long sequence, CancellationToken token)
     {
+        var language = processLanguage.Current;
         long interval = frame.Total - (previous?.Total ?? frame.Total);
         double? Percent(long ticks) => interval > 0 && ticks >= 0
             ? Math.Clamp(100d * ticks / interval, 0, 100) : null;
@@ -145,7 +148,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                 ActionPolicy.Allows(identity, process.Name, image?.Critical, shared, match, decision.RecommendedAction);
             rows.Add(new(process.Identity, process.Pid, process.Name, primary?.DisplayName.In(language) ?? process.Name,
                 primary?.Publisher, primary?.Category, primary?.GroupId, primary?.Tags ?? [],
-                cpu, process.PrivateBytes, verification, Summary(verification), decision.Level,
+                cpu, process.PrivateBytes, verification, Summary(verification, language), decision.Level,
                 primary?.Description.In(language) ?? "", impact, decision.RecommendedAction, canClose, disk));
         }
         foreach (var old in cache.Keys.Where(key => !active.Contains(key)).ToArray())
@@ -153,7 +156,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         return new(sequence, DateTimeOffset.UtcNow, summary, rows.AsReadOnly());
     }
 
-    private string Summary(VerificationState state) => state switch
+    private static string Summary(VerificationState state, string language) => state switch
     {
         VerificationState.Verified => ProcessRules.SignatureSummary(SignatureState.ValidOfflineRevocationUnchecked, language),
         VerificationState.Partial => ProcessRules.Text(language, "일부 정보만 확인", "Partially verified"),
@@ -164,9 +167,9 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
     };
 
     public Task<ProcessDetail?> GetDetailAsync(ProcessIdentity identity) =>
-        Task.Run(() => Detail(identity));
+        Task.Run(() => Detail(identity, processLanguage.Current));
 
-    private ProcessDetail? Detail(ProcessIdentity id)
+    private ProcessDetail? Detail(ProcessIdentity id, string language)
     {
         var frame = read();
         var current = frame.Processes.Find(p => p.Identity == id);
@@ -191,13 +194,13 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         bool? Combine(Func<ProcessRule, bool?> select) =>
             rules.Any(r => select(r) == true) ? true :
             rules.Count > 0 && rules.All(r => select(r) == false) ? false : null;
-        return new(id, hosted, result?.Reasons.Select(Explain).ToArray() ?? [], Combine(r => r.Safety.AutoRestart),
+        return new(id, hosted, result?.Reasons.Select(code => Explain(code, language)).ToArray() ?? [], Combine(r => r.Safety.AutoRestart),
             Combine(r => r.Safety.DataLossRisk), result?.Decision.RequiresConfirmation ?? false,
             current.ParentPid, state, trust.State, image.Critical, result?.Verification ?? VerificationState.Unknown,
             Mask(image.Path!), trust.SignerCommonName);
     }
 
-    private string Explain(string code) => code switch
+    private static string Explain(string code, string language) => code switch
     {
         "path" => ProcessRules.Text(language, "실행 파일이 알려진 설치 위치와 다른 곳에 있습니다.", "The file is outside its expected installation folder."),
         "parent" => ProcessRules.Text(language, "이 프로그램을 시작한 앱이 예상과 다릅니다.", "A different app started this program."),

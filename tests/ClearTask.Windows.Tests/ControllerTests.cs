@@ -48,6 +48,50 @@ public class ControllerTests
     }
 
     [Fact]
+    public async Task ActionMessagesFollowTheActiveLanguage()
+    {
+        var rules = new Rules();
+        var target = new MockTarget();
+        string language = "en";
+        var controller = new WindowsProcessController(rules, rules, (_, _) => target, languageProvider: () => language);
+        async Task Check(ProcessActionRequest request, ProcessActionOutcome outcome, string en, string ko)
+        {
+            var result = await controller.ExecuteAsync(request, default);
+            Assert.Equal(outcome, result.Outcome);
+            Assert.StartsWith(language == "en" ? en : ko, result.Message);
+        }
+
+        foreach (var next in new[] { "en", "ko", "en" })
+        {
+            language = next;
+            await Check(Force, BlockedBySafetyPolicy, "Safety checks blocked", "안전 조건을");
+            target.Invalid = AccessDenied;
+            await Check(Close, AccessDenied, "Access to this process was denied.", "이 프로그램을 제어할 권한이 없습니다.");
+            target.Invalid = null;
+            target.Exited = true;
+            await Check(Close, ClosedGracefully, "The app closed normally.", "프로그램이 정상적으로 종료됐습니다.");
+            target.Exited = false;
+            await Check(Close, StillRunningNeedsForceConfirm, "The app is still running.", "아직 실행 중입니다.");
+            await Check(Force, TerminatedForced, "The app was forcibly closed.", "프로그램을 강제 종료했습니다.");
+        }
+    }
+
+    [Fact]
+    public async Task ErrorUsesLanguageSelectedDuringExecution()
+    {
+        var rules = new Rules();
+        string language = "ko";
+        var controller = new WindowsProcessController(rules, rules, (_, _) =>
+        {
+            language = "en";
+            throw new UnauthorizedAccessException();
+        }, languageProvider: () => language);
+        var result = await controller.ExecuteAsync(Close, default);
+        Assert.Equal(AccessDenied, result.Outcome);
+        Assert.Equal("Access to this process was denied.", result.Message);
+    }
+
+    [Fact]
     public async Task SafetyIsReevaluatedAndConfirmationCannotBeReplayed()
     {
         var rules = new Rules();

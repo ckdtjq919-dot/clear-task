@@ -20,23 +20,25 @@ public sealed class WindowsProcessController : IProcessController
     private readonly IProcessMatcher matcher;
     private readonly Func<ProcessIdentity, bool, IControlTarget> open;
     private readonly TimeSpan timeout;
-    private readonly string language;
+    private readonly ProcessLanguage processLanguage;
     private readonly SemaphoreSlim gate = new(1);
     // One short-lived, single-use confirmation per identity, scoped to this controller.
     private readonly record struct Confirmation(long Expires, bool Safe, bool Windowless);
     private readonly Dictionary<ProcessIdentity, Confirmation> pending = [];
 
     public WindowsProcessController(IProcessDatabase database, IProcessMatcher matcher,
-        string language = "ko", TimeSpan? timeout = null)
-        : this(database, matcher, (id, force) => new ControlTarget(id, force), language, timeout) { }
+        string language = "ko", TimeSpan? timeout = null,
+        Func<string>? languageProvider = null)
+        : this(database, matcher, (id, force) => new ControlTarget(id, force), language, timeout, languageProvider) { }
 
     internal WindowsProcessController(IProcessDatabase database, IProcessMatcher matcher,
-        Func<ProcessIdentity, bool, IControlTarget> open, string language = "ko", TimeSpan? timeout = null)
+        Func<ProcessIdentity, bool, IControlTarget> open, string language = "ko", TimeSpan? timeout = null,
+        Func<string>? languageProvider = null)
     {
         this.database = database;
         this.matcher = matcher;
         this.open = open;
-        this.language = language;
+        processLanguage = new(language, languageProvider);
         this.timeout = timeout ?? TimeSpan.FromSeconds(5);
         if (this.timeout <= TimeSpan.Zero || this.timeout > TimeSpan.FromMinutes(1))
             throw new ArgumentOutOfRangeException(nameof(timeout));
@@ -118,16 +120,16 @@ public sealed class WindowsProcessController : IProcessController
             TerminatedForced => ("프로그램을 강제 종료했습니다.", "The app was forcibly closed."),
             Restarted => ("Windows 탐색기를 다시 시작했습니다.", "Windows Explorer restarted."),
             StillRunningNeedsForceConfirm when prior.Windowless => ("창이 없는 백그라운드 프로그램입니다. 강제 종료를 확인하면 종료합니다.",
-                "This background app has no window. Confirm to force it to close."),
+                "This background app has no window. Confirm that you want to force it to close."),
             StillRunningNeedsForceConfirm when prior.Safe => ("프로그램이 아직 실행 중입니다. 강제 종료를 확인하면 종료합니다.",
-                "The app is still running. Confirm to force it to close."),
+                "The app is still running. Confirm that you want to force it to close."),
             StillRunningNeedsForceConfirm => ("아직 실행 중입니다. 저장 창을 확인하세요. 응답이 없을 때만 강제 종료를 다시 확인하세요. 저장하지 않은 내용이 사라질 수 있습니다.",
-                "Still running. Check for save prompts. Confirm force close only if unresponsive. Unsaved work may be lost."),
+                "The app is still running. Check for a prompt to save your work. Only force the app to close if it is not responding. Unsaved work may be lost."),
             BlockedBySafetyPolicy => ("안전 조건을 충족하지 않아 작업을 차단했습니다.", "Safety checks blocked this action."),
             ProcessExitedOrReused => ("프로그램이 종료됐거나 다른 프로세스로 바뀌었습니다.", "The process exited or its ID was reused."),
             AccessDenied => ("이 프로그램을 제어할 권한이 없습니다.", "Access to this process was denied."),
             _ => ("작업 완료를 확인할 수 없습니다.", "The action could not be confirmed.")
         };
-        return new(outcome, ProcessRules.Text(language, ko, en));
+        return new(outcome, ProcessRules.Text(processLanguage.Current, ko, en));
     }
 }

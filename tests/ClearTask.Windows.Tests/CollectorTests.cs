@@ -10,6 +10,65 @@ public class CollectorTests
     private static Frame Make(long created, long ticks = 20, long total = 100) =>
         new([new(7, "demo.exe", created, 4, ticks, 1024)], total, total / 2, 2048, 1024, false);
 
+    private sealed class LocalizedRules : IProcessDatabase, IProcessMatcher
+    {
+        public IReadOnlyList<string> Errors => [];
+        public IReadOnlyList<ProcessRule> Find(string name) =>
+            [new("test.demo", new("편집기", "Editor"), new("문서 편집", "Edits documents"),
+                "utility", "Example", "verified", null, new([name], [], new(true), "none"),
+                new(SafetyLevel.Caution, new("작업 손실", "Work may be lost"), RecommendedAction.Close, false, true, true))];
+
+        public MatchResult Match(IProcessDatabase database, ProcessEvidence evidence) =>
+            evidence.ExecutableName == "other.exe"
+                ? new(VerificationState.Mismatch, new(SafetyLevel.Caution, RecommendedAction.None, true), [], ["path"])
+                : new(VerificationState.Verified, new(SafetyLevel.Caution, RecommendedAction.Close, true),
+                    Find(evidence.ExecutableName), []);
+    }
+
+    [Fact]
+    public async Task SnapshotAndDetailFollowLanguageChangesWithCachedImages()
+    {
+        var frame = Make(1);
+        frame.Processes.Add(new(8, "other.exe", 1, 4, 0, 0));
+        var rules = new LocalizedRules();
+        string language = "en";
+        int reads = 0;
+        var feed = new WindowsProcessFeed(() => frame, _ => new("demo.exe", false, false),
+            _ => [], _ => new(SignatureState.ValidOfflineRevocationUnchecked),
+            database: rules, matcher: rules, languageProvider: () => { reads++; return language; });
+        Dictionary<ProcessIdentity, ImageInfo> cache = [];
+        long sequence = 0;
+        foreach (var next in new[] { "en", "ko", "en" })
+        {
+            language = next;
+            bool en = next == "en";
+            reads = 0;
+            var rows = feed.Build(frame, null, cache, ++sequence, default).Rows;
+            Assert.Equal(1, reads);
+            Assert.Equal(en ? "Editor" : "편집기", rows[0].DisplayName);
+            Assert.Equal(en ? "Edits documents" : "문서 편집", rows[0].Description);
+            Assert.Equal(en ? "Work may be lost" : "작업 손실", rows[0].Impact);
+            Assert.Equal(en ? "Valid offline (revocation unchecked)" : "서명 유효(오프라인/폐기 미확인)",
+                rows[0].VerificationSummary);
+            Assert.Equal(en ? "Identity mismatch" : "식별 정보 불일치", rows[1].VerificationSummary);
+            var detail = await feed.GetDetailAsync(new(8, 1));
+            Assert.NotNull(detail);
+            Assert.Equal(en ? "The file is outside its expected installation folder." :
+                "실행 파일이 알려진 설치 위치와 다른 곳에 있습니다.", Assert.Single(detail.MismatchReasons));
+            Assert.Equal(2, reads);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void EmptyProviderUsesConfiguredLanguage(string? value)
+    {
+        var feed = new WindowsProcessFeed(() => Make(1), _ => new(null, null, true),
+            _ => [], _ => new(SignatureState.Unknown), language: "en", languageProvider: () => value!);
+        Assert.Equal("Access denied", Assert.Single(feed.Build(Make(1), null, [], 1, default).Rows).VerificationSummary);
+    }
+
     [Fact]
     public void PidReuseInvalidatesMetadataAndCpuBaseline()
     {
