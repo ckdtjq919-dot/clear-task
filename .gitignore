@@ -1,0 +1,23 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Build outputs (general)
+bin/
+obj/
+dist/
+build/
+out/
+target/
+node_modules/
+
+# Logs & Temp
+*.log
+*.tmp
+.env
+.env.local
