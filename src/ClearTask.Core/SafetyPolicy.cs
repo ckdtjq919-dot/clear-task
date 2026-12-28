@@ -10,13 +10,15 @@ public readonly record struct SafetyDecision(
 public interface ISafetyPolicy
 {
     SafetyDecision Evaluate(bool? isCritical, bool protectedTarget, VerificationState verification,
-        IEnumerable<SafetyLevel?> levels, RecommendedAction requested, bool confirmation = false);
+        IEnumerable<(SafetyLevel? Level, RecommendedAction Action, bool RequiresConfirmation)> rules,
+        bool isSharedHost);
 }
 
 public sealed class SafetyPolicy : ISafetyPolicy
 {
     public SafetyDecision Evaluate(bool? isCritical, bool protectedTarget, VerificationState verification,
-        IEnumerable<SafetyLevel?> levels, RecommendedAction requested, bool confirmation = false)
+        IEnumerable<(SafetyLevel? Level, RecommendedAction Action, bool RequiresConfirmation)> rules,
+        bool isSharedHost)
     {
         SafetyDecision locked = new(SafetyLevel.Forbidden, RecommendedAction.None, false);
         if (protectedTarget || isCritical == true)
@@ -24,8 +26,13 @@ public sealed class SafetyPolicy : ISafetyPolicy
 
         SafetyLevel? strictest = null;
         bool incomplete = false;
-        foreach (var level in levels)
+        bool confirmation = false;
+        RecommendedAction? action = null;
+        foreach (var (level, requested, confirm) in rules)
         {
+            confirmation |= confirm;
+            action = !Enum.IsDefined(requested) || (action.HasValue && action != requested)
+                ? RecommendedAction.None : requested;
             if (level == SafetyLevel.Forbidden)
                 return locked;
             if (level is null || !Enum.IsDefined(level.Value))
@@ -36,9 +43,9 @@ public sealed class SafetyPolicy : ISafetyPolicy
 
         if (incomplete || isCritical is null || verification != VerificationState.Verified)
             return default;
-        if (strictest is null || requested == RecommendedAction.None || !Enum.IsDefined(requested))
+        if (isSharedHost || strictest is null or SafetyLevel.Discouraged || action is null or RecommendedAction.None)
             return new(strictest, RecommendedAction.None, false);
-        return new(strictest, requested, confirmation || strictest != SafetyLevel.Safe);
+        return new(strictest, action.Value, confirmation || strictest != SafetyLevel.Safe);
     }
 }
 

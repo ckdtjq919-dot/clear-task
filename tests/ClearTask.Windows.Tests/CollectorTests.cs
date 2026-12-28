@@ -16,7 +16,7 @@ public class CollectorTests
         {
             inspections++;
             return new("demo.exe", false, false);
-        }, _ => [], _ => SignatureState.Unknown);
+        }, _ => [], _ => new(SignatureState.Unknown));
         Dictionary<ProcessIdentity, ImageInfo> cache = [];
         var first = Make(1);
         var second = Make(1, 30, 200);
@@ -42,7 +42,7 @@ public class CollectorTests
         Assert.Equal(VerificationState.AccessDenied, row.Verification);
         Assert.False(row.CanClose);
         Assert.Null(row.Level);
-        Assert.Null(await feed.GetDetailAsync(new(7, 1)));
+        Assert.Equal(VerificationState.AccessDenied, (await feed.GetDetailAsync(new(7, 1)))?.Verification);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class CollectorTests
     {
         long created = 1;
         var feed = new WindowsProcessFeed(() => Make(created), _ => new("demo.exe", false, false),
-            _ => { created++; return ["demo"]; }, _ => SignatureState.Unsigned);
+            _ => { created++; return ["demo"]; }, _ => new(SignatureState.Unsigned), alive: id => id.CreationTimeUtcFileTime == created);
         Assert.Null(await feed.GetDetailAsync(new(7, 1)));
     }
 
@@ -59,7 +59,7 @@ public class CollectorTests
     {
         int checks = 0;
         var feed = new WindowsProcessFeed(() => Make(1), _ => new("demo.exe", false, false),
-            _ => ["demo"], _ => { checks++; return SignatureState.ValidOfflineRevocationUnchecked; });
+            _ => ["demo"], _ => { checks++; return new(SignatureState.ValidOfflineRevocationUnchecked); });
         var row = Assert.Single(feed.Build(Make(1), null, new(), 1, default).Rows);
         Assert.Equal(0, checks);
         Assert.Equal(VerificationState.Unknown, row.Verification);
@@ -76,8 +76,8 @@ public class CollectorTests
     {
         Assert.Equal(SignatureState.Invalid, Authenticode.Classify(unchecked((int)0x80096010)));
         Assert.Equal(SignatureState.Untrusted, Authenticode.Classify(unchecked((int)0x800B0109)));
-        Assert.Equal(SignatureState.Unknown, Authenticode.Check(null));
-        Assert.Equal(SignatureState.Unknown, Authenticode.Check(@"\\example.invalid\test.exe"));
+        Assert.Equal(SignatureState.Unknown, Authenticode.Check(null).State);
+        Assert.Equal(SignatureState.Unknown, Authenticode.Check(@"\\example.invalid\test.exe").State);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class CollectorTests
     [Fact]
     public void UnsignedTestAssemblyAndOfflineLabel()
     {
-        Assert.Equal(SignatureState.Unsigned, Authenticode.Check(typeof(CollectorTests).Assembly.Location));
+        Assert.Equal(SignatureState.Unsigned, Authenticode.Check(typeof(CollectorTests).Assembly.Location).State);
         Assert.Equal("서명 유효(오프라인/폐기 미확인)",
             ProcessRules.SignatureSummary(Authenticode.Classify(0), "ko"));
     }
@@ -117,7 +117,7 @@ public class CollectorTests
     public void NoCreationTimeNeverUsesCachedIdentity()
     {
         var feed = new WindowsProcessFeed(() => Make(0), _ => throw new InvalidOperationException(),
-            _ => [], _ => SignatureState.Unknown);
+            _ => [], _ => new(SignatureState.Unknown));
         Dictionary<ProcessIdentity, ImageInfo> cache = new() { [new(7, 1)] = new("old", false, false) };
         var row = Assert.Single(feed.Build(Make(0), Make(1), cache, 2, default).Rows);
         Assert.Null(row.Identity);
@@ -128,7 +128,17 @@ public class CollectorTests
     [Fact]
     public void WindowsSystemBinaryHasTrustedOfflineSignature()
     {
-        Assert.Equal(SignatureState.ValidOfflineRevocationUnchecked,
-            Authenticode.Check(Path.Combine(Environment.SystemDirectory, "kernel32.dll")));
+        var info = Authenticode.Check(Path.Combine(Environment.SystemDirectory, "kernel32.dll"));
+        Assert.Equal(SignatureState.ValidOfflineRevocationUnchecked, info.State);
+        Assert.Equal("Microsoft Windows", info.SignerCommonName);
+        Assert.Equal(64, info.Thumbprint?.Length);
+        Assert.True(info.IsMicrosoftSigned);
+    }
+
+    [Fact]
+    public void DisplayPathHidesUserProfile()
+    {
+        Assert.Equal(@"%USERPROFILE%\App\example.exe",
+            WindowsProcessFeed.Mask(@"C:\Users\person\App\example.exe"));
     }
 }

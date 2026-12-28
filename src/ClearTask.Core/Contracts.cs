@@ -19,7 +19,11 @@ public sealed record ProcessDetail(
     ProcessIdentity Identity, IReadOnlyList<string>? HostedServices,
     IReadOnlyList<string> MismatchReasons, bool? AutoRestart, bool? DataLossRisk,
     bool RequiresConfirmation, uint? ParentProcessId, ParentState Parent,
-    SignatureState Signature, bool? IsCritical);
+    SignatureState Signature, bool? IsCritical, VerificationState Verification,
+    string? DisplayPath, string? SignerCommonName);
+
+public sealed record SignatureInfo(SignatureState State, string? SignerCommonName = null,
+    string? Thumbprint = null, bool IsMicrosoftSigned = false, string? Sha1Thumbprint = null);
 
 public sealed record SystemSummary(
     double? TotalCpuPercent, long? TotalMemoryBytes, long? UsedMemoryBytes, bool IsElevated);

@@ -46,6 +46,15 @@ internal static class SystemReader
     [DllImport("kernel32.dll")]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
 
+    private static readonly bool Elevated = CheckElevation();
+
+    private static bool CheckElevation()
+    {
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        var principal = new System.Security.Principal.WindowsPrincipal(identity);
+        return principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+    }
+
     internal static Frame Read()
     {
         var processes = Enumerate();
@@ -53,11 +62,9 @@ internal static class SystemReader
             throw new Win32Exception();
         var memory = new MemoryStatus { Size = (uint)Marshal.SizeOf<MemoryStatus>() };
         bool known = GlobalMemoryStatusEx(ref memory);
-        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-        var principal = new System.Security.Principal.WindowsPrincipal(identity);
         return new(processes, kernel + user, idle, known ? memory.Total : null,
             known ? memory.Total - memory.Available : null,
-            principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator));
+            Elevated);
     }
 
     private static List<Sample> Enumerate()
@@ -65,7 +72,9 @@ internal static class SystemReader
         int size = 1024 * 1024;
         while (size <= 128 * 1024 * 1024)
         {
-            nint buffer = Marshal.AllocHGlobal(size);
+            byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent(size);
+            var pin = GCHandle.Alloc(rented, GCHandleType.Pinned);
+            nint buffer = pin.AddrOfPinnedObject();
             try
             {
                 int status = NtQuerySystemInformation(5, buffer, size, out int length);
@@ -96,7 +105,11 @@ internal static class SystemReader
                 }
                 throw new InvalidDataException("Unexpected process information layout.");
             }
-            finally { Marshal.FreeHGlobal(buffer); }
+            finally
+            {
+                pin.Free();
+                System.Buffers.ArrayPool<byte>.Shared.Return(rented);
+            }
         }
         throw new InvalidDataException("Process information exceeds limit.");
     }
@@ -112,8 +125,18 @@ internal static class SystemReader
     [DllImport("kernel32.dll")]
     private static extern bool IsProcessCritical(SafeProcessHandle process, out bool critical);
 
+    // null indicates insufficient access, not evidence that the process has exited.
+    internal static bool? StillAlive(ProcessIdentity id)
+    {
+        using var process = OpenProcess(0x1000, false, id.ProcessId);
+        if (process.IsInvalid) return Marshal.GetLastWin32Error() == 87 ? false : null;
+        if (!GetProcessTimes(process, out long created, out long exit, out _, out _)) return null;
+        return created == id.CreationTimeUtcFileTime && exit == 0;
+    }
+
     internal static ImageInfo Inspect(ProcessIdentity id)
     {
+        if (id.ProcessId == 4) return new(null, true, true);
         using var handle = OpenProcess(0x1000, false, id.ProcessId); // QUERY_LIMITED_INFORMATION
         if (handle.IsInvalid || !GetProcessTimes(handle, out long created, out _, out _, out _))
             return new(null, null, Marshal.GetLastWin32Error() == 5);

@@ -8,17 +8,21 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
     private readonly Func<Frame> read;
     private readonly Func<ProcessIdentity, ImageInfo> inspect;
     private readonly Func<uint, IReadOnlyList<string>?> services;
-    private readonly Func<string?, SignatureState> signature;
+    private readonly Func<string?, SignatureInfo> signature;
+    private readonly Func<TimeSpan> interval;
+    private readonly Func<ProcessIdentity, bool?> alive;
     private readonly string language;
     private readonly ISafetyPolicy policy = new SafetyPolicy();
 
-    public WindowsProcessFeed(string language = "ko")
-        : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, Authenticode.Check, language) { }
+    public WindowsProcessFeed(string language = "ko", Func<TimeSpan>? intervalProvider = null)
+        : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, Authenticode.Check, language, intervalProvider, SystemReader.StillAlive) { }
 
     internal WindowsProcessFeed(Func<Frame> read, Func<ProcessIdentity, ImageInfo> inspect,
-        Func<uint, IReadOnlyList<string>?> services, Func<string?, SignatureState> signature,
-        string language = "ko")
+        Func<uint, IReadOnlyList<string>?> services, Func<string?, SignatureInfo> signature,
+        string language = "ko", Func<TimeSpan>? intervalProvider = null, Func<ProcessIdentity, bool?>? alive = null)
     {
+        this.alive = alive ?? (_ => true);
+        interval = intervalProvider ?? (() => TimeSpan.FromSeconds(1));
         this.read = read;
         this.inspect = inspect;
         this.services = services;
@@ -32,8 +36,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         var cache = new Dictionary<ProcessIdentity, ImageInfo>();
         Frame? previous = null;
         long sequence = 0;
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        do
+        while (true)
         {
             var snapshot = await Task.Run(() =>
             {
@@ -43,8 +46,10 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                 return result;
             }, cancellation).ConfigureAwait(false);
             yield return snapshot;
+            var delay = interval();
+            if (delay < TimeSpan.FromMilliseconds(100)) delay = TimeSpan.FromMilliseconds(100);
+            await Task.Delay(delay, cancellation).ConfigureAwait(false);
         }
-        while (await timer.WaitForNextTickAsync(cancellation).ConfigureAwait(false));
     }
 
     internal ProcessSnapshot Build(Frame frame, Frame? previous,
@@ -78,7 +83,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
 
             var verification = image?.AccessDenied == true ? VerificationState.AccessDenied
                 : VerificationState.Unknown;
-            var decision = policy.Evaluate(image?.Critical, false, verification, [], RecommendedAction.None);
+            var decision = policy.Evaluate(image?.Critical, false, verification, [], false);
             string message = verification == VerificationState.AccessDenied
                 ? ProcessRules.Text(language, "접근 권한 제한", "Access denied")
                 : ProcessRules.Text(language, "정보 없음(확인 필요)", "Information unavailable");
@@ -100,14 +105,29 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         var current = frame.Processes.Find(p => p.Identity == id);
         if (current == null) return null;
         var image = inspect(id);
-        if (image.Path == null) return null;
+
         var parent = frame.Processes.Find(p => p.Pid == current.ParentPid);
         var state = ProcessRules.Parent(current.Created, parent?.Created,
             current.ParentPid != 0 && parent == null);
-        var hosted = services(id.ProcessId);
-        var trust = signature(image.Path);
-        // Service enumeration uses a PID alone. Discard data if that PID changed owners.
-        if (!read().Processes.Exists(p => p.Identity == id)) return null;
-        return new(id, hosted, [], null, null, false, current.ParentPid, state, trust, image.Critical);
+        bool restricted = image.AccessDenied || image.Path == null;
+        var hosted = restricted ? null : services(id.ProcessId);
+        var trust = restricted ? new SignatureInfo(SignatureState.Unknown) : signature(image.Path);
+        var live = alive(id);
+        if (live == false) return null;
+        if (live == null || restricted)
+            return new(id, null, [], null, null, false, current.ParentPid, state, SignatureState.Unknown,
+                image.Critical, image.AccessDenied || live == null ? VerificationState.AccessDenied :
+                VerificationState.Partial, null, null);
+        return new(id, hosted, [], null, null, false, current.ParentPid, state, trust.State, image.Critical,
+            VerificationState.Unknown, Mask(image.Path!), trust.SignerCommonName);
+    }
+
+    internal static string Mask(string path)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (home.Length > 0 && path.StartsWith(home + @"\", StringComparison.OrdinalIgnoreCase))
+            return "%USERPROFILE%" + path[home.Length..];
+        return System.Text.RegularExpressions.Regex.Replace(path, @"^[A-Za-z]:\\Users\\[^\\]+\\",
+            @"%USERPROFILE%\", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 }
