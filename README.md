@@ -75,5 +75,5 @@ dotnet run --project src/ClearTask.App -c Release -- --mock
 
 ## 프로젝트 상태
 
-- **빌드 & 테스트**: GitHub Actions Windows CI에서 전 솔루션 빌드(`TreatWarningsAsErrors=true`) · 프로세스 DB 무결성 검증 · 86개 자동 테스트 통과
+- **빌드 & 테스트**: GitHub Actions Windows CI에서 전 솔루션 빌드(`TreatWarningsAsErrors=true`) · 프로세스 DB 무결성 검증 · 100개 자동 테스트 통과
 - **오픈소스 라이선스**: [MIT License](./LICENSE)
