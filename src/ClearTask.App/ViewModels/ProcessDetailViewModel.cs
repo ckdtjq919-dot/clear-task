@@ -123,7 +123,7 @@ public sealed class ProcessDetailViewModel : ObservableObject
         item is { IsGroupRow: true }
             ? item.GroupMembers
                 .OrderByDescending(m => m.PrivateWorkingSetBytes ?? 0L)
-                .Select(m => $"{m.ExecutableName} (PID {m.ProcessId}) · {ProcessItemViewModel.FormatBytes(m.PrivateWorkingSetBytes)} · CPU {(m.CpuPercent is { } c ? $"{c:0.0}%" : "-")}")
+                .Select(m => $"{m.ExecutableName} (PID {m.ProcessId}) · {ProcessItemViewModel.FormatBytes(m.PrivateWorkingSetBytes)} · CPU {(m.CpuPercent is { } c ? $"{c:0.0}%" : "-")} · I/O {ProcessItemViewModel.FormatTransferRate(m.DiskBytesPerSecond)}")
                 .ToArray()
             : [];
 

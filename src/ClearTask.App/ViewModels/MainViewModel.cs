@@ -21,6 +21,7 @@ public enum ProcessSortMode
 {
     MemoryDesc,
     CpuDesc,
+    IoDesc,
     SafetyAsc,
     NameAsc
 }
@@ -305,7 +306,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose() => Stop();
 
-    private void ApplySnapshot(ProcessSnapshot snapshot)
+    internal void ApplySnapshot(ProcessSnapshot snapshot)
     {
         if (snapshot.Sequence <= lastSequence)
             return;
@@ -409,12 +410,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             long? memSum = members.Any(m => m.PrivateWorkingSetBytes.HasValue)
                 ? members.Sum(m => m.PrivateWorkingSetBytes ?? 0L)
                 : null;
+            long? ioSum = members.Any(m => m.DiskBytesPerSecond.HasValue)
+                ? members.Sum(m => m.DiskBytesPerSecond ?? 0L)
+                : null;
 
             SafetyLevel? strictest = CombineStrictestLevel(members);
             var combined = primary with
             {
                 CpuPercent = cpuSum,
                 PrivateWorkingSetBytes = memSum,
+                DiskBytesPerSecond = ioSum,
                 Level = strictest,
                 RecommendedAction = RecommendedAction.None,
                 CanClose = false
@@ -472,7 +477,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void UpdateTopConsumers()
     {
         var ranked = processes
-            .OrderByDescending(p => (p.PrivateWorkingSetBytes ?? 0L) / (1024d * 1024d) + (p.CpuPercent ?? 0d) * 25d)
+            .OrderByDescending(p =>
+                (p.PrivateWorkingSetBytes ?? 0L) / (1024d * 1024d)
+                + (p.CpuPercent ?? 0d) * 25d
+                + (p.DiskBytesPerSecond is > 0 ? (p.DiskBytesPerSecond.Value / (1024d * 1024d)) * 40d : 0d))
             .Take(3)
             .ToList();
 
@@ -558,6 +566,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 case ProcessSortMode.CpuDesc:
                     ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.CpuPercent), ListSortDirection.Descending));
+                    break;
+                case ProcessSortMode.IoDesc:
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.IoSortKey), ListSortDirection.Descending));
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.PrivateWorkingSetBytes), ListSortDirection.Descending));
                     break;
                 case ProcessSortMode.SafetyAsc:
                     ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.SafetySortOrder), ListSortDirection.Ascending));

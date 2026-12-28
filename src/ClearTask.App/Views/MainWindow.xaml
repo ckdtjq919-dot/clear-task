@@ -249,6 +249,7 @@
                           AutomationProperties.Name="정렬 기준">
                     <ComboBoxItem Content="메모리 높은 순" Tag="{x:Static vm:ProcessSortMode.MemoryDesc}" />
                     <ComboBoxItem Content="CPU 높은 순" Tag="{x:Static vm:ProcessSortMode.CpuDesc}" />
+                    <ComboBoxItem Content="I/O 높은 순" Tag="{x:Static vm:ProcessSortMode.IoDesc}" />
                     <ComboBoxItem Content="정리 안전 순" Tag="{x:Static vm:ProcessSortMode.SafetyAsc}" />
                     <ComboBoxItem Content="이름 순" Tag="{x:Static vm:ProcessSortMode.NameAsc}" />
                 </ComboBox>
@@ -278,14 +279,16 @@
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="72" />
-                                <ColumnDefinition Width="86" />
-                                <ColumnDefinition Width="104" />
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="82" />
+                                <ColumnDefinition Width="102" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="프로세스 · 쉬운 역할 설명" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
                             <TextBlock Grid.Column="1" Text="CPU" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrCpuTooltip}" />
                             <TextBlock Grid.Column="2" Text="메모리" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrMemoryTooltip}" />
-                            <TextBlock Grid.Column="3" Text="종료 안전성" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrSafetyTooltip}" />
+                            <TextBlock Grid.Column="3" Text="읽기·쓰기 I/O" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrIoTooltip}" />
+                            <TextBlock Grid.Column="4" Text="종료 안전성" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrSafetyTooltip}" />
                         </Grid>
                     </Border>
 
@@ -306,9 +309,10 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="86" />
-                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="64" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="82" />
+                                        <ColumnDefinition Width="102" />
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
@@ -350,7 +354,15 @@
                                                FontWeight="Medium"
                                                Typography.NumeralAlignment="Tabular" />
 
-                                    <Border Grid.Column="3"
+                                    <TextBlock Grid.Column="3"
+                                               Text="{Binding IoDisplay}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               Typography.NumeralAlignment="Tabular" />
+
+                                    <Border Grid.Column="4"
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
                                             Background="{Binding Level, Converter={StaticResource SafetyBgConverter}}"
@@ -396,6 +408,8 @@
                                 <Run Text="{Binding Item.MemoryDisplay, Mode=OneWay}" />
                                 <Run Text=" · CPU " />
                                 <Run Text="{Binding Item.CpuDisplay, Mode=OneWay}" />
+                                <Run Text=" · I/O " />
+                                <Run Text="{Binding Item.IoDisplay, Mode=OneWay}" />
                             </TextBlock>
 
                             <!-- Easy Role Description -->

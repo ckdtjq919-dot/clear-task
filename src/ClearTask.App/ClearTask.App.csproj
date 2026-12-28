@@ -9,6 +9,7 @@
     <ProjectReference Include="../ClearTask.Core/ClearTask.Core.csproj" />
     <ProjectReference Include="../ClearTask.ProcessDb/ClearTask.ProcessDb.csproj" />
     <ProjectReference Include="../ClearTask.Windows/ClearTask.Windows.csproj" />
+    <InternalsVisibleTo Include="ClearTask.App.Tests" />
     <Content Include="../../data/process-db/**/*.json" Link="process-db/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

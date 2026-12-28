@@ -33,6 +33,8 @@ public sealed class ProcessItemViewModel : ObservableObject
     public IReadOnlyList<string> Tags => row.Tags;
     public double? CpuPercent => row.CpuPercent;
     public long? PrivateWorkingSetBytes => row.PrivateWorkingSetBytes;
+    public long? DiskBytesPerSecond => row.DiskBytesPerSecond;
+    public long IoSortKey => row.DiskBytesPerSecond ?? -1L;
     public VerificationState Verification => row.Verification;
     public string VerificationSummary => row.VerificationSummary;
     public SafetyLevel? Level => row.Level;
@@ -57,6 +59,8 @@ public sealed class ProcessItemViewModel : ObservableObject
 
     public string MemoryDisplay => FormatBytes(row.PrivateWorkingSetBytes);
 
+    public string IoDisplay => FormatTransferRate(row.DiskBytesPerSecond);
+
     public string SafetyBadgeText => row.Level switch
     {
         SafetyLevel.Safe => "🟢 안전",
@@ -67,7 +71,9 @@ public sealed class ProcessItemViewModel : ObservableObject
     };
 
     public string TopConsumerMetric =>
-        $"{MemoryDisplay} · CPU {CpuDisplay}";
+        row.DiskBytesPerSecond is >= 102_400L
+            ? $"{MemoryDisplay} · CPU {CpuDisplay} · I/O {IoDisplay}"
+            : $"{MemoryDisplay} · CPU {CpuDisplay}";
 
     public int SafetySortOrder => row.Level switch
     {
@@ -126,6 +132,13 @@ public sealed class ProcessItemViewModel : ObservableObject
             OnPropertyChanged(nameof(MemoryDisplay));
             OnPropertyChanged(nameof(TopConsumerMetric));
         }
+        if (previous.DiskBytesPerSecond != updated.DiskBytesPerSecond)
+        {
+            OnPropertyChanged(nameof(DiskBytesPerSecond));
+            OnPropertyChanged(nameof(IoSortKey));
+            OnPropertyChanged(nameof(IoDisplay));
+            OnPropertyChanged(nameof(TopConsumerMetric));
+        }
         if (previous.Verification != updated.Verification)
         {
             OnPropertyChanged(nameof(Verification));
@@ -161,5 +174,25 @@ public sealed class ProcessItemViewModel : ObservableObject
         if (bytes >= mb)
             return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB", bytes / mb);
         return string.Format(CultureInfo.InvariantCulture, "{0:0} KB", bytes / kb);
+    }
+
+    public static string FormatTransferRate(long? bytesPerSecond)
+    {
+        if (bytesPerSecond is null or < 0)
+            return "-";
+        if (bytesPerSecond == 0)
+            return "0 B/s";
+
+        const double kb = 1024d;
+        const double mb = kb * 1024d;
+        const double gb = mb * 1024d;
+
+        if (bytesPerSecond >= gb)
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.0} GB/s", bytesPerSecond / gb);
+        if (bytesPerSecond >= mb)
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB/s", bytesPerSecond / mb);
+        if (bytesPerSecond >= kb)
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.0} KB/s", bytesPerSecond / kb);
+        return string.Format(CultureInfo.InvariantCulture, "{0} B/s", bytesPerSecond);
     }
 }
