@@ -620,7 +620,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 DetailViewModel.SetActionProgress(false, result.Message, true);
 
-                var step2Request = step1Request with { Mode = ActionDialogMode.ForceTerminateAfterTimeout };
+                var step2Request = step1Request with
+                {
+                    Mode = ActionDialogMode.ForceTerminateAfterTimeout,
+                    ControllerReason = result.Message
+                };
                 if (confirmationHandler(step2Request))
                 {
                     DetailViewModel.SetActionProgress(true, "동일 프로세스 재검증 및 강제 종료 중...", true);

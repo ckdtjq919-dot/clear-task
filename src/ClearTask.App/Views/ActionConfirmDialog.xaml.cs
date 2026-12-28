@@ -20,7 +20,8 @@ public sealed record ActionDialogRequest(
     string SafetyBadgeText,
     string Impact,
     bool? DataLossRisk,
-    bool? AutoRestart);
+    bool? AutoRestart,
+    string? ControllerReason = null);
 
 public partial class ActionConfirmDialog : Window
 {
@@ -57,6 +58,14 @@ public partial class ActionConfirmDialog : Window
             case ActionDialogMode.ForceTerminateAfterTimeout:
                 DialogTitleText.Text = "정말 강제 종료할까요?";
                 GuidanceNoteText.Text = "실행 직전에 프로세스 ID와 생성 시각을 다시 확인해 다른 앱이 잘못 닫히지 않도록 보호합니다.";
+                if (!string.IsNullOrWhiteSpace(request.ControllerReason))
+                {
+                    bool windowlessOrSafe = request.Level == SafetyLevel.Safe && request.DataLossRisk == false;
+                    ForceWarningTitleText.Text = windowlessOrSafe
+                        ? "⚠️ 백그라운드/트레이 프로그램 강제 종료 확인"
+                        : "⚠️ 정상 종료 요청에 응답하지 않았습니다";
+                    ForceWarningBodyText.Text = request.ControllerReason;
+                }
                 ForceWarningPanel.Visibility = Visibility.Visible;
                 ConfirmButton.Content = "강제 종료 실행";
                 ConfirmButton.IsEnabled = false;

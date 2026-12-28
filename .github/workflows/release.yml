@@ -1,0 +1,87 @@
+name: ClearTask Windows release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Runtime packaging
+        type: choice
+        default: self-contained
+        options: [self-contained, framework-dependent]
+      publish_release:
+        description: Create a release only when running on an existing v* tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test solution and database
+        run: dotnet test ClearTask.sln -c Release
+      - name: Publish WPF, include process data and calculate SHA-256
+        shell: pwsh
+        env:
+          MODE: ${{ inputs.mode || 'self-contained' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = 'src/ClearTask.App/ClearTask.App.csproj'
+          if (!(Test-Path -LiteralPath $app)) { throw 'Select a ref with the integrated WPF app.' }
+          # Self-contained includes .NET Desktop Runtime. Framework-dependent requires x64 .NET 10 Desktop Runtime.
+          $standalone = $env:MODE -eq 'self-contained'
+          $folder = Join-Path $env:RUNNER_TEMP 'ClearTask-publish'
+          dotnet publish $app -c Release -r win-x64 --self-contained $standalone.ToString().ToLowerInvariant() -p:PublishTrimmed=false -p:DebugType=None -o $folder
+          if ($LASTEXITCODE) { throw 'Publish failed' }
+          if (!(Test-Path "$folder/ClearTask.exe")) { throw 'Missing WPF executable' }
+          $db = Join-Path $folder 'process-db'
+          $manifest = Get-Content 'data/process-db/manifest.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          foreach ($file in (@('schema.json', 'manifest.json') + $manifest.datasets.path)) {
+              if ($file -notmatch '^[a-zA-Z0-9_/-]+\.json$' -or $file.StartsWith('/')) { throw 'Invalid DB path' }
+              $target = Join-Path $db $file
+              if (!(Test-Path -LiteralPath $target)) { throw "Missing published DB file: process-db/$file" }
+          }
+          Copy-Item -LiteralPath 'LICENSE' -Destination $folder
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $name = "ClearTask-win-x64-$env:MODE.zip"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::CreateFromDirectory($folder, (Join-Path $PWD "dist/$name"))
+          $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath dist/SHA256SUMS.txt -Value "$hash  $name" -Encoding ascii
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ClearTask-win-x64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.publish_release)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ClearTask-win-x64
+          path: dist
+      - name: Verify archive and attach it to the existing tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $archive = @(Get-ChildItem dist -File -Filter '*.zip')
+          if ($archive.Count -ne 1) { throw 'Expected one Windows archive' }
+          $hash = (Get-FileHash $archive[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content dist/SHA256SUMS.txt -Raw).Trim() -cne "$hash  $($archive[0].Name)") { throw 'Checksum mismatch' }
+          gh release create "$env:GITHUB_REF_NAME" $archive[0].FullName dist/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --generate-notes
