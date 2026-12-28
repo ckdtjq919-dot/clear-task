@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ClearTask.Core/ClearTask.Core.csproj" />
+    <InternalsVisibleTo Include="ClearTask.Windows.Tests" />
+  </ItemGroup>
+</Project>
