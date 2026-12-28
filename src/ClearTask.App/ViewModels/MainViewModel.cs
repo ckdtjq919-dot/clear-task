@@ -46,6 +46,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private ProcessQuickFilter activeFilter = ProcessQuickFilter.All;
     private ProcessSortMode sortMode = ProcessSortMode.MemoryDesc;
     private bool isGroupedByApp = true;
+    private bool isDarkTheme;
     private bool isPaused;
     private bool isMinimized;
     private bool isExecutingAction;
@@ -76,6 +77,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         DetailViewModel = new ProcessDetailViewModel();
         TogglePauseCommand = new RelayCommand(TogglePause);
+        ToggleThemeCommand = new RelayCommand(ToggleTheme);
         ToggleGroupingCommand = new RelayCommand(() => IsGroupedByApp = !IsGroupedByApp);
         ExpandGroupCommand = new RelayCommand(ExpandSelectedGroup);
         RequestElevationCommand = new RelayCommand(RequestElevation, () => !IsElevated);
@@ -83,6 +85,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SelectFilterCommand = new RelayCommand(SelectFilter);
         SelectTopConsumerCommand = new RelayCommand(SelectTopConsumer);
         ClearSearchCommand = new RelayCommand(() => SearchQuery = string.Empty);
+        ResetFiltersCommand = new RelayCommand(ResetFilters);
+        HandleEscapeCommand = new RelayCommand(HandleEscape);
     }
 
     public event Action<bool>? MinimizedChanged;
@@ -93,6 +97,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ProcessDetailViewModel DetailViewModel { get; }
 
     public RelayCommand TogglePauseCommand { get; }
+    public RelayCommand ToggleThemeCommand { get; }
     public RelayCommand ToggleGroupingCommand { get; }
     public RelayCommand ExpandGroupCommand { get; }
     public RelayCommand RequestElevationCommand { get; }
@@ -100,6 +105,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand SelectFilterCommand { get; }
     public RelayCommand SelectTopConsumerCommand { get; }
     public RelayCommand ClearSearchCommand { get; }
+    public RelayCommand ResetFiltersCommand { get; }
+    public RelayCommand HandleEscapeCommand { get; }
+
+    public bool IsDarkTheme
+    {
+        get => isDarkTheme;
+        set
+        {
+            if (SetProperty(ref isDarkTheme, value))
+            {
+                Services.ThemeManager.Apply(value);
+                OnPropertyChanged(nameof(ThemeToggleLabel));
+                foreach (var p in processes)
+                    p.NotifyThemeChanged();
+                DetailViewModel.RefreshFromItem();
+            }
+        }
+    }
+
+    public string ThemeToggleLabel => isDarkTheme ? "☀️ 라이트" : "🌙 다크";
 
     public void SetConfirmationHandler(Func<ActionDialogRequest, bool> handler) =>
         confirmationHandler = handler;
@@ -247,11 +272,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string? FeedErrorMessage
     {
         get => feedErrorMessage;
-        private set => SetProperty(ref feedErrorMessage, value);
+        private set
+        {
+            if (SetProperty(ref feedErrorMessage, value))
+                OnPropertyChanged(nameof(IsInitialLoading));
+        }
     }
 
     public int TotalCount => processes.Count;
     public int SafeCount => processes.Count(p => p.Level == SafetyLevel.Safe);
+    public bool IsInitialLoading => processes.Count == 0 && FeedErrorMessage is null;
+    public bool HasNoFilteredResults => processes.Count > 0 && ProcessesView.IsEmpty;
 
     public string CountSummary => $"전체 {TotalCount}개 · 정리 안전(🟢) {SafeCount}개";
 
@@ -368,6 +399,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         UpdateTopConsumers();
         OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(SafeCount));
+        OnPropertyChanged(nameof(IsInitialLoading));
+        OnPropertyChanged(nameof(HasNoFilteredResults));
         OnPropertyChanged(nameof(CountSummary));
     }
 
@@ -585,7 +618,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void RefreshFilterView() => ProcessesView.Refresh();
+    private void RefreshFilterView()
+    {
+        ProcessesView.Refresh();
+        OnPropertyChanged(nameof(HasNoFilteredResults));
+    }
+
+    private void ToggleTheme() => IsDarkTheme = !IsDarkTheme;
+
+    private void ResetFilters()
+    {
+        ActiveFilter = ProcessQuickFilter.All;
+        SearchQuery = string.Empty;
+    }
+
+    private void HandleEscape()
+    {
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+            SearchQuery = string.Empty;
+        else if (SelectedProcess is not null)
+            SelectedProcess = null;
+    }
 
     private bool CanExecuteSelectedAction() =>
         controller is not null

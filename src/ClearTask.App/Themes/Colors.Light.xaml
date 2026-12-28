@@ -2,23 +2,28 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
 
-    <!-- Neutral Surfaces -->
+    <!-- Neutral Surfaces (Light) -->
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F5F7FA" po:Freeze="True" />
     <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" po:Freeze="True" />
     <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F1F5F9" po:Freeze="True" />
     <SolidColorBrush x:Key="BorderHairlineBrush" Color="#E2E8F0" po:Freeze="True" />
     <SolidColorBrush x:Key="RowHoverBrush" Color="#F8FAFC" po:Freeze="True" />
     <SolidColorBrush x:Key="RowSelectedBrush" Color="#EBF3FE" po:Freeze="True" />
-    <SolidColorBrush x:Key="RowSelectedBorderBrush" Color="#2563EB" po:Freeze="True" />
+    <SolidColorBrush x:Key="RowSelectedBorderBrush" Color="#1D4ED8" po:Freeze="True" />
 
-    <!-- Typography Ink -->
+    <!-- Typography Ink (WCAG AA >= 4.5:1) -->
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" po:Freeze="True" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569" po:Freeze="True" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#526071" po:Freeze="True" />
 
-    <!-- Brand Accent -->
+    <!-- Brand Accent & Focus -->
     <SolidColorBrush x:Key="AccentBrush" Color="#1D4ED8" po:Freeze="True" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#DBEAFE" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#1D4ED8" po:Freeze="True" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#2563EB" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterTrackBrush" Color="#E2E8F0" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterFillBrush" Color="#3B82F6" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterHighFillBrush" Color="#D97706" po:Freeze="True" />
 
     <!-- 4-Level Safety Badges (WCAG AA Contrast) -->
     <SolidColorBrush x:Key="SafeBgBrush" Color="#E7F6EC" po:Freeze="True" />
@@ -38,7 +43,7 @@
     <SolidColorBrush x:Key="ForbiddenBorderBrush" Color="#F6B8B2" po:Freeze="True" />
 
     <SolidColorBrush x:Key="UnknownBgBrush" Color="#F1F3F4" po:Freeze="True" />
-    <SolidColorBrush x:Key="UnknownFgBrush" Color="#444746" po:Freeze="True" />
+    <SolidColorBrush x:Key="UnknownFgBrush" Color="#3C4043" po:Freeze="True" />
     <SolidColorBrush x:Key="UnknownBorderBrush" Color="#D5D9DC" po:Freeze="True" />
 
     <!-- Verification Alert Tones -->

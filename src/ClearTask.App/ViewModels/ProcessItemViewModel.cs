@@ -75,6 +75,19 @@ public sealed class ProcessItemViewModel : ObservableObject
             ? $"{MemoryDisplay} · CPU {CpuDisplay} · I/O {IoDisplay}"
             : $"{MemoryDisplay} · CPU {CpuDisplay}";
 
+    // 2 GB = 100% calm visual memory gauge for non-technical scanability.
+    public double MemoryBarPercent =>
+        row.PrivateWorkingSetBytes is > 0
+            ? Math.Clamp(row.PrivateWorkingSetBytes.Value / (2d * 1024d * 1024d * 1024d) * 100d, 2d, 100d)
+            : 0d;
+
+    public bool IsHighResource =>
+        (row.CpuPercent ?? 0d) >= 20d
+        || (row.PrivateWorkingSetBytes ?? 0L) >= 512L * 1024L * 1024L
+        || (row.DiskBytesPerSecond ?? 0L) >= 10L * 1024L * 1024L;
+
+    public void NotifyThemeChanged() => OnPropertyChanged(nameof(Level));
+
     public int SafetySortOrder => row.Level switch
     {
         SafetyLevel.Safe => 0,
@@ -124,12 +137,15 @@ public sealed class ProcessItemViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(CpuPercent));
             OnPropertyChanged(nameof(CpuDisplay));
+            OnPropertyChanged(nameof(IsHighResource));
             OnPropertyChanged(nameof(TopConsumerMetric));
         }
         if (previous.PrivateWorkingSetBytes != updated.PrivateWorkingSetBytes)
         {
             OnPropertyChanged(nameof(PrivateWorkingSetBytes));
             OnPropertyChanged(nameof(MemoryDisplay));
+            OnPropertyChanged(nameof(MemoryBarPercent));
+            OnPropertyChanged(nameof(IsHighResource));
             OnPropertyChanged(nameof(TopConsumerMetric));
         }
         if (previous.DiskBytesPerSecond != updated.DiskBytesPerSecond)
@@ -137,6 +153,7 @@ public sealed class ProcessItemViewModel : ObservableObject
             OnPropertyChanged(nameof(DiskBytesPerSecond));
             OnPropertyChanged(nameof(IoSortKey));
             OnPropertyChanged(nameof(IoDisplay));
+            OnPropertyChanged(nameof(IsHighResource));
             OnPropertyChanged(nameof(TopConsumerMetric));
         }
         if (previous.Verification != updated.Verification)

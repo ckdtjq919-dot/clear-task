@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using ClearTask.App.ViewModels;
 
 namespace ClearTask.App.Views;
@@ -22,6 +23,8 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         Closed += OnClosed;
         StateChanged += OnStateChanged;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
+        KeyDown += OnWindowKeyDown;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -37,5 +40,41 @@ public partial class MainWindow : Window
     private void OnStateChanged(object? sender, EventArgs e)
     {
         viewModel.IsMinimized = WindowState == WindowState.Minimized;
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var modifiers = Keyboard.Modifiers;
+        if (modifiers == ModifierKeys.Control && e.Key == Key.F)
+        {
+            FilterBar.FocusSearch();
+            e.Handled = true;
+            return;
+        }
+
+        if (modifiers == ModifierKeys.None && e.Key == Key.F5)
+        {
+            viewModel.TogglePauseCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (modifiers == ModifierKeys.Alt && e.SystemKey == Key.D)
+        {
+            viewModel.ToggleThemeCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Escape)
+        {
+            if (!string.IsNullOrWhiteSpace(viewModel.SearchQuery) || viewModel.SelectedProcess is not null)
+            {
+                viewModel.HandleEscapeCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
     }
 }
