@@ -115,15 +115,15 @@ internal static class SystemReader
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, uint pid);
+    internal static extern SafeProcessHandle OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetProcessTimes(SafeProcessHandle process, out long creation,
+    internal static extern bool GetProcessTimes(SafeProcessHandle process, out long creation,
         out long exit, out long kernel, out long user);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool QueryFullProcessImageNameW(SafeProcessHandle process, uint flags,
         StringBuilder path, ref int size);
     [DllImport("kernel32.dll")]
-    private static extern bool IsProcessCritical(SafeProcessHandle process, out bool critical);
+    internal static extern bool IsProcessCritical(SafeProcessHandle process, out bool critical);
 
     // null indicates insufficient access, not evidence that the process has exited.
     internal static bool? StillAlive(ProcessIdentity id)

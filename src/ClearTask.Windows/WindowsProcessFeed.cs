@@ -14,21 +14,23 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
     private readonly IProcessDatabase? database;
     private readonly IProcessMatcher? matcher;
     private readonly bool batchServices;
+    private readonly bool enableActions;
     private readonly string language;
     private readonly ISafetyPolicy policy = new SafetyPolicy();
 
     public WindowsProcessFeed(string language = "ko", Func<TimeSpan>? intervalProvider = null,
-        IProcessDatabase? database = null, IProcessMatcher? matcher = null)
+        IProcessDatabase? database = null, IProcessMatcher? matcher = null, bool enableActions = false)
         : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, new SignatureCache(Authenticode.Check).Get, language, intervalProvider, SystemReader.StillAlive,
-            database, matcher) { batchServices = true; }
+            database, matcher, enableActions) { batchServices = true; }
 
     internal WindowsProcessFeed(Func<Frame> read, Func<ProcessIdentity, ImageInfo> inspect,
         Func<uint, IReadOnlyList<string>?> services, Func<string?, SignatureInfo> signature,
         string language = "ko", Func<TimeSpan>? intervalProvider = null, Func<ProcessIdentity, bool?>? alive = null,
-        IProcessDatabase? database = null, IProcessMatcher? matcher = null)
+        IProcessDatabase? database = null, IProcessMatcher? matcher = null, bool enableActions = false)
     {
         if ((database == null) != (matcher == null))
             throw new ArgumentException("Supply both database and matcher.");
+        this.enableActions = enableActions;
         this.database = database;
         this.matcher = matcher;
         this.alive = alive ?? (_ => true);
@@ -82,6 +84,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
             double? cpu = null;
             ImageInfo? image = null;
             MatchResult? match = null;
+            bool shared = false;
             if (process.Identity is { } id)
             {
                 active.Add(id);
@@ -102,6 +105,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                         if (!batchServices) hosted = services(id.ProcessId);
                         else if (serviceMap.Value is { } map) hosted = map.GetValueOrDefault(id.ProcessId) ?? [];
                     }
+                    shared = hosted?.Count > 1;
                     var parent = parents.GetValueOrDefault(process.ParentPid);
                     var state = ProcessRules.Parent(process.Created, parent?.Created,
                         process.ParentPid != 0 && parent == null);
@@ -119,10 +123,12 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                 ? match?.Rules.FirstOrDefault() : null;
             var impact = primary == null ? "" :
                 string.Join(" ", match!.Rules.Select(r => r.Safety.Impact.In(language)).Distinct());
+            bool canClose = enableActions && database?.Errors.Count == 0 && process.Identity is { } identity &&
+                ActionPolicy.Allows(identity, process.Name, image?.Critical, shared, match, decision.RecommendedAction);
             rows.Add(new(process.Identity, process.Pid, process.Name, primary?.DisplayName.In(language) ?? process.Name,
                 primary?.Publisher, primary?.Category, primary?.GroupId, primary?.Tags ?? [],
                 cpu, process.PrivateBytes, verification, Summary(verification), decision.Level,
-                primary?.Description.In(language) ?? "", impact, decision.RecommendedAction, false));
+                primary?.Description.In(language) ?? "", impact, decision.RecommendedAction, canClose));
         }
         foreach (var old in cache.Keys.Where(key => !active.Contains(key)).ToArray())
             cache.Remove(old);

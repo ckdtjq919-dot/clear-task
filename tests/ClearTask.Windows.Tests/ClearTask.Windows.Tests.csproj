@@ -8,5 +8,6 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
     <ProjectReference Include="../../src/ClearTask.Windows/ClearTask.Windows.csproj" />
+    <ProjectReference Include="../ClearTask.TestWindow/ClearTask.TestWindow.csproj" />
   </ItemGroup>
 </Project>
