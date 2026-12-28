@@ -71,6 +71,7 @@ dotnet run --project src/ClearTask.App -c Release -- --mock
 
 ## Documentation & License
 
+- [Roadmap & Future Improvements](./docs/ROADMAP.md)
 - [Design System & Visual Principles](./docs/DESIGN.md)
 - [WPF Frontend & UX Spec](./docs/UI_SPEC.md) · [Architecture Spec](./docs/CODEX_PHASE_0.md)
 - [Potential Risks & Mitigations](./docs/POTENTIAL_ISSUES.md) · [Process DB Guide](./data/process-db/README.md)
