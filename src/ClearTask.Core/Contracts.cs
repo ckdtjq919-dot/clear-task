@@ -8,12 +8,14 @@ public enum ParentState { Unavailable, Present, Exited, Reused }
 
 public readonly record struct ProcessIdentity(uint ProcessId, long CreationTimeUtcFileTime);
 
+/// <param name="DiskBytesPerSecond">Process read + write transfer rate, including non-disk I/O.
+/// Null until two valid samples exist. This is not physical disk utilization.</param>
 public sealed record ProcessRow(
     ProcessIdentity? Identity, uint ProcessId, string ExecutableName, string DisplayName,
     string? Publisher, string? Category, string? GroupId, IReadOnlyList<string> Tags,
     double? CpuPercent, long? PrivateWorkingSetBytes, VerificationState Verification,
     string VerificationSummary, SafetyLevel? Level, string Description, string Impact,
-    RecommendedAction RecommendedAction, bool CanClose);
+    RecommendedAction RecommendedAction, bool CanClose, long? DiskBytesPerSecond = null);
 
 public sealed record ProcessDetail(
     ProcessIdentity Identity, IReadOnlyList<string>? HostedServices,

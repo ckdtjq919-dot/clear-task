@@ -1,5 +1,7 @@
 using ClearTask.Core;
 using Xunit;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace ClearTask.Windows.Tests;
 
@@ -18,14 +20,20 @@ public class CollectorTests
             return new("demo.exe", false, false);
         }, _ => [], _ => new(SignatureState.Unknown));
         Dictionary<ProcessIdentity, ImageInfo> cache = [];
-        var first = Make(1);
-        var second = Make(1, 30, 200);
+        var first = Make(1) with { Timestamp = 0 };
+        first.Processes[0] = first.Processes[0] with { ReadBytes = 100, WrittenBytes = 200 };
+        var second = Make(1, 30, 200) with { Timestamp = Stopwatch.Frequency * 2 };
+        second.Processes[0] = second.Processes[0] with { ReadBytes = 500, WrittenBytes = 800 };
         Assert.Null(feed.Build(first, null, cache, 1, default).Rows.Single().CpuPercent);
         var snapshot = feed.Build(second, first, cache, 2, default);
         Assert.Equal(10d, snapshot.Rows.Single().CpuPercent);
         Assert.Equal(50d, snapshot.Summary.TotalCpuPercent);
         Assert.Equal(1, inspections);
-        var reused = feed.Build(Make(2, 50, 300), second, cache, 3, default);
+        Assert.Equal(500L, snapshot.Rows.Single().DiskBytesPerSecond);
+        var next = Make(2, 50, 300) with { Timestamp = Stopwatch.Frequency * 3 };
+        next.Processes[0] = next.Processes[0] with { ReadBytes = 900, WrittenBytes = 1000 };
+        var reused = feed.Build(next, second, cache, 3, default);
+        Assert.Null(reused.Rows.Single().DiskBytesPerSecond);
         Assert.Null(reused.Rows.Single().CpuPercent);
         Assert.Equal(2, inspections);
         Assert.Equal(new ProcessIdentity(7, 2), Assert.Single(cache).Key);
@@ -123,6 +131,60 @@ public class CollectorTests
         Assert.Null(row.Identity);
         Assert.Empty(cache);
         Assert.Null(row.CpuPercent);
+    }
+
+    [Theory]
+    [InlineData(100L, 200L, 500, false, 0L)]
+    [InlineData(150L, 250L, 500, false, 200L)]
+    [InlineData(150L, 250L, 5000, false, 20L)]
+    [InlineData(150L, 250L, 0, false, null)]
+    [InlineData(99L, 500L, 500, false, null)]
+    [InlineData(500L, 199L, 500, false, null)]
+    [InlineData(null, 200L, 500, false, null)]
+    [InlineData(100L, null, 500, false, null)]
+    [InlineData(100L, 200L, 500, true, null)]
+    public void TransferRateDistinguishesIdleFromMissing(long? read, long? write, int ms, bool denied, long? expected)
+    {
+        var feed = new WindowsProcessFeed(() => Make(1), _ => new(null, null, denied),
+            _ => [], _ => new(SignatureState.Unknown));
+        var previous = Make(1) with { Timestamp = 0 };
+        previous.Processes[0] = previous.Processes[0] with { ReadBytes = 100, WrittenBytes = 200 };
+        var current = Make(1) with { Timestamp = Stopwatch.Frequency * ms / 1000 };
+        current.Processes[0] = current.Processes[0] with { ReadBytes = read, WrittenBytes = write };
+        Assert.Null(feed.Build(previous, null, new(), 1, default).Rows.Single().DiskBytesPerSecond);
+        Assert.Equal(expected, feed.Build(current, previous, new(), 2, default).Rows.Single().DiskBytesPerSecond);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IoCounters
+    {
+        public ulong Reads, Writes, Other, ReadBytes, WrittenBytes, OtherBytes;
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetProcessIoCounters(nint process, out IoCounters counters);
+
+    [Fact]
+    public void NativeX64TransferFieldsAgreeWithDocumentedApi()
+    {
+        Assert.Equal(8, IntPtr.Size);
+        using var process = Process.GetCurrentProcess();
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, new byte[262144]);
+            using var stream = File.OpenRead(path);
+            stream.ReadExactly(new byte[65536]);
+            // Other runtime threads can perform I/O while the snapshot is taken.
+            Assert.True(GetProcessIoCounters(process.Handle, out var before));
+            var self = SystemReader.Read().Processes.Single(p => p.Pid == process.Id);
+            Assert.True(GetProcessIoCounters(process.Handle, out var after));
+            Assert.InRange(self.ReadBytes!.Value, (long)before.ReadBytes, (long)after.ReadBytes);
+            Assert.InRange(self.WrittenBytes!.Value, (long)before.WrittenBytes, (long)after.WrittenBytes);
+            Assert.True(self.ReadBytes >= 65536);
+            Assert.True(self.WrittenBytes >= 262144);
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]

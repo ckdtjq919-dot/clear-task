@@ -29,9 +29,10 @@ public sealed class PerformanceTests(ITestOutputHelper output)
         for (uint i = 1; i <= Count; i++)
         {
             var name = (i % 3) switch { 0 => Service.ExecutableName, 1 => Browser.ExecutableName, _ => "example.exe" };
-            rows.Add(new(3000 + i, name, 500 + i, 100, 1000 + tick, 1_048_576));
+            rows.Add(new(3000 + i, name, 500 + i, 100, 1000 + tick, 1_048_576,
+                ReadBytes: 1000 + 4096L * tick, WrittenBytes: 500 + 2048L * tick));
         }
-        return new(rows, 10_000 + tick * 2000, 2000 + tick * 1000, 1L << 34, 1L << 33, false);
+        return new(rows, 10_000 + tick * 2000, 2000 + tick * 1000, 1L << 34, 1L << 33, false, tick * Stopwatch.Frequency);
     }
 
     [Fact]
@@ -57,6 +58,7 @@ public sealed class PerformanceTests(ITestOutputHelper output)
             allocated[i] = GC.GetAllocatedBytesForCurrentThread() - bytes;
             ms[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             Assert.Equal(Count + 1, snapshot.Rows.Count);
+            Assert.Equal(Count, snapshot.Rows.Count(r => r.DiskBytesPerSecond == 6144));
             Assert.Equal(400, snapshot.Rows.Count(r => r.Verification == VerificationState.Verified));
         }
         Array.Sort(ms);
@@ -64,6 +66,40 @@ public sealed class PerformanceTests(ITestOutputHelper output)
         output.WriteLine($"Build rows={Count + 1}, median={ms[Runs / 2]:F2} ms, p95={ms[19]:F2} ms, median allocation={allocated[Runs / 2]} bytes");
         Assert.True(ms[Runs / 2] < 100, "Median Build exceeded 100 ms.");
         Assert.True(allocated[Runs / 2] < 8 * 1024 * 1024, "Median allocation exceeded 8 MiB per snapshot.");
+    }
+
+    [Fact]
+    public async Task LiveFeedPrivateWorkingSetStaysBounded()
+    {
+        // Observe this test host after warm-up. Private working set is resident private
+        // memory, not private commit or the total memory of all enumerated processes.
+        var feed = new WindowsProcessFeed();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var cursor = feed.WatchAsync(timeout.Token).GetAsyncEnumerator();
+        Assert.True(await cursor.MoveNextAsync());
+        var first = cursor.Current;
+        var self = Assert.Single(first.Rows, r => r.ProcessId == Environment.ProcessId);
+        Assert.NotNull(self.Identity);
+        long baseline = self.PrivateWorkingSetBytes!.Value;
+        Assert.True(baseline > 0);
+        long peak = baseline;
+        long sequence = first.Sequence;
+        var elapsed = Stopwatch.StartNew();
+        do
+        {
+            Assert.True(await cursor.MoveNextAsync());
+            var snapshot = cursor.Current;
+            Assert.True(snapshot.Sequence > sequence);
+            sequence = snapshot.Sequence;
+            var row = Assert.Single(snapshot.Rows, r => r.Identity == self.Identity);
+            Assert.True(row.PrivateWorkingSetBytes > 0);
+            Assert.True(row.DiskBytesPerSecond >= 0);
+            peak = Math.Max(peak, row.PrivateWorkingSetBytes.Value);
+        }
+        while (elapsed.Elapsed < TimeSpan.FromSeconds(5));
+        output.WriteLine($"Live feed elapsed={elapsed.Elapsed.TotalSeconds:F2}s, updates={sequence - first.Sequence}, baseline={baseline}, peak={peak}, growth={peak - baseline} bytes");
+        Assert.True(sequence - first.Sequence >= 3);
+        Assert.True(peak - baseline < 32L * 1024 * 1024, "Test host grew by at least 32 MiB in five seconds.");
     }
 
     [Fact]
