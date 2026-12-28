@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace ClearTask.App.Controls;
 
-public partial class ProcessFilterBar : UserControl
+public partial class ProcessWorkspace : UserControl
 {
-    public ProcessFilterBar()
+    public ProcessWorkspace()
     {
         InitializeComponent();
     }

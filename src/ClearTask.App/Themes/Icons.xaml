@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
+
+    <!-- Unified 16x16 Geometric Monochrome Vector Icons (Zero Emojis) -->
+    <Geometry x:Key="IconAppMark" po:Freeze="True">M 2,3.5 A 1.5,1.5 0 0 1 3.5,2 H 12.5 A 1.5,1.5 0 0 1 14,3.5 V 12.5 A 1.5,1.5 0 0 1 12.5,14 H 3.5 A 1.5,1.5 0 0 1 2,12.5 Z M 4.2,8.4 L 6.8,10.8 L 11.8,5.4</Geometry>
+    <Geometry x:Key="IconListAll" po:Freeze="True">M 2.5,4 H 13.5 M 2.5,8 H 13.5 M 2.5,12 H 9.5</Geometry>
+    <Geometry x:Key="IconSafe" po:Freeze="True">M 8,1.75 A 6.25,6.25 0 1 1 7.99,1.75 Z M 5.2,8.1 L 7.1,10 L 11,6.1</Geometry>
+    <Geometry x:Key="IconCaution" po:Freeze="True">M 8,2 L 14.2,13.2 H 1.8 Z M 8,6.2 V 9.4 M 8,11.2 V 11.6</Geometry>
+    <Geometry x:Key="IconDiscouraged" po:Freeze="True">M 8,1.75 A 6.25,6.25 0 1 1 7.99,1.75 Z M 5.2,8 H 10.8</Geometry>
+    <Geometry x:Key="IconForbidden" po:Freeze="True">M 8,1.75 L 13.4,4 V 7.8 C 13.4,11.2 11.1,13.4 8,14.5 C 4.9,13.4 2.6,11.2 2.6,7.8 V 4 Z M 6,6 L 10,10 M 10,6 L 6,10</Geometry>
+    <Geometry x:Key="IconUnknown" po:Freeze="True">M 8,1.75 A 6.25,6.25 0 1 1 7.99,1.75 Z M 6.4,6.3 C 6.4,5.4 7.1,4.8 8,4.8 C 8.9,4.8 9.6,5.4 9.6,6.2 C 9.6,7.1 8.5,7.4 8.1,8.1 V 9 M 8,11 V 11.4</Geometry>
+    <Geometry x:Key="IconShield" po:Freeze="True">M 8,1.75 L 13.4,4 V 7.8 C 13.4,11.2 11.1,13.4 8,14.5 C 4.9,13.4 2.6,11.2 2.6,7.8 V 4 Z</Geometry>
+    <Geometry x:Key="IconAttention" po:Freeze="True">M 8,1.75 A 6.25,6.25 0 1 1 7.99,1.75 Z M 8,4.9 V 8.7 M 8,10.8 V 11.2</Geometry>
+    <Geometry x:Key="IconSearch" po:Freeze="True">M 7.1,2.2 A 4.9,4.9 0 1 1 7.09,2.2 Z M 10.8,10.8 L 14,14</Geometry>
+    <Geometry x:Key="IconClose" po:Freeze="True">M 4,4 L 12,12 M 12,4 L 4,12</Geometry>
+    <Geometry x:Key="IconGroup" po:Freeze="True">M 8,2.2 L 14,5.4 L 8,8.6 L 2,5.4 Z M 2.4,8.6 L 8,11.6 L 13.6,8.6 M 2.4,11.4 L 8,14.3 L 13.6,11.4</Geometry>
+    <Geometry x:Key="IconMoon" po:Freeze="True">M 12.6,10.1 A 5.6,5.6 0 0 1 5.9,3.4 A 5.7,5.7 0 1 0 12.6,10.1 Z</Geometry>
+    <Geometry x:Key="IconSun" po:Freeze="True">M 8,5 A 3,3 0 1 1 7.99,5 Z M 8,1.8 V 3.1 M 8,12.9 V 14.2 M 1.8,8 H 3.1 M 12.9,8 H 14.2 M 3.6,3.6 L 4.6,4.6 M 11.4,11.4 L 12.4,12.4 M 12.4,3.6 L 11.4,4.6 M 4.6,11.4 L 3.6,12.4</Geometry>
+    <Geometry x:Key="IconPause" po:Freeze="True">M 5.5,3.2 V 12.8 M 10.5,3.2 V 12.8</Geometry>
+    <Geometry x:Key="IconPlay" po:Freeze="True">M 5,3 L 13,8 L 5,13 Z</Geometry>
+    <Geometry x:Key="IconRefresh" po:Freeze="True">M 13,4.2 V 7.5 H 9.7 M 12.8,7.3 A 5.4,5.4 0 1 0 13.1,10.2</Geometry>
+    <Geometry x:Key="IconStop" po:Freeze="True">M 8,1.75 A 6.25,6.25 0 1 1 7.99,1.75 Z M 5.6,5.6 H 10.4 V 10.4 H 5.6 Z</Geometry>
+    <Geometry x:Key="IconLock" po:Freeze="True">M 4,7.4 H 12 V 13.4 H 4 Z M 5.6,7.4 V 5.3 A 2.4,2.4 0 0 1 10.4,5.3 V 7.4</Geometry>
+    <Geometry x:Key="IconInspectorEmpty" po:Freeze="True">M 2.5,3 H 13.5 V 13 H 2.5 Z M 9.5,3 V 13 M 4.6,6 H 7.4 M 4.6,8.5 H 7.4</Geometry>
+    <Geometry x:Key="IconArrowUpRight" po:Freeze="True">M 5,11 L 11,5 M 6.2,5 H 11 V 9.8</Geometry>
+
+</ResourceDictionary>

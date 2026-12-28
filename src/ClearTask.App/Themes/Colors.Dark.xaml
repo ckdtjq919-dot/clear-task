@@ -2,57 +2,67 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
 
-    <!-- Neutral Surfaces (Windows 11 Calm Dark) -->
-    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0F172A" po:Freeze="True" />
-    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#1E293B" po:Freeze="True" />
-    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#273449" po:Freeze="True" />
-    <SolidColorBrush x:Key="BorderHairlineBrush" Color="#334155" po:Freeze="True" />
-    <SolidColorBrush x:Key="RowHoverBrush" Color="#243247" po:Freeze="True" />
-    <SolidColorBrush x:Key="RowSelectedBrush" Color="#1E3A5F" po:Freeze="True" />
-    <SolidColorBrush x:Key="RowSelectedBorderBrush" Color="#60A5FA" po:Freeze="True" />
+    <!-- Anodized Obsidian & Mineral Teal (Dark) -->
+    <SolidColorBrush x:Key="ShellBgBrush" Color="#111315" po:Freeze="True" />
+    <SolidColorBrush x:Key="ShellHoverBrush" Color="#1B1F24" po:Freeze="True" />
+    <SolidColorBrush x:Key="ShellActiveBrush" Color="#142A2B" po:Freeze="True" />
+    <SolidColorBrush x:Key="CanvasBgBrush" Color="#16191D" po:Freeze="True" />
+    <SolidColorBrush x:Key="TableBgBrush" Color="#16191D" po:Freeze="True" />
+    <SolidColorBrush x:Key="InspectorBgBrush" Color="#1A1E23" po:Freeze="True" />
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#16191D" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#1A1E23" po:Freeze="True" />
+    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#232830" po:Freeze="True" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#262C34" po:Freeze="True" />
+    <SolidColorBrush x:Key="BorderHairlineBrush" Color="#343C47" po:Freeze="True" />
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#1C2127" po:Freeze="True" />
+    <SolidColorBrush x:Key="RowSelectedBrush" Color="#152A2C" po:Freeze="True" />
+    <SolidColorBrush x:Key="RowSelectedBorderBrush" Color="#2DD4BF" po:Freeze="True" />
 
-    <!-- Typography Ink (WCAG AA >= 4.5:1 on #1E293B) -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F8FAFC" po:Freeze="True" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#CBD5E1" po:Freeze="True" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8" po:Freeze="True" />
+    <!-- Typography Ink (WCAG AA >= 4.5:1) -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F3F5" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B6BFC9" po:Freeze="True" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#939DA9" po:Freeze="True" />
 
-    <!-- Brand Accent & Focus -->
-    <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" po:Freeze="True" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E3A5F" po:Freeze="True" />
-    <SolidColorBrush x:Key="AccentTextBrush" Color="#93C5FD" po:Freeze="True" />
-    <SolidColorBrush x:Key="FocusRingBrush" Color="#93C5FD" po:Freeze="True" />
-    <SolidColorBrush x:Key="MeterTrackBrush" Color="#334155" po:Freeze="True" />
-    <SolidColorBrush x:Key="MeterFillBrush" Color="#60A5FA" po:Freeze="True" />
+    <!-- Mineral Teal Accent & Telemetry -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#0E746C" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#0F8077" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#132B2A" po:Freeze="True" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#5EEAD4" po:Freeze="True" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#5EEAD4" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterTrackBrush" Color="#272E36" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterFillBrush" Color="#2DD4BF" po:Freeze="True" />
     <SolidColorBrush x:Key="MeterHighFillBrush" Color="#F59E0B" po:Freeze="True" />
+    <SolidColorBrush x:Key="SparklineStrokeBrush" Color="#2DD4BF" po:Freeze="True" />
+    <SolidColorBrush x:Key="SparklineFillBrush" Color="#262DD4BF" po:Freeze="True" />
 
-    <!-- 4-Level Safety Badges (WCAG AA Contrast on Dark Surfaces) -->
-    <SolidColorBrush x:Key="SafeBgBrush" Color="#123322" po:Freeze="True" />
+    <!-- 4-Level Safety Semantics (WCAG AA >= 4.5:1) -->
+    <SolidColorBrush x:Key="SafeBgBrush" Color="#10281C" po:Freeze="True" />
     <SolidColorBrush x:Key="SafeFgBrush" Color="#6EE7B7" po:Freeze="True" />
-    <SolidColorBrush x:Key="SafeBorderBrush" Color="#1F6F4A" po:Freeze="True" />
+    <SolidColorBrush x:Key="SafeBorderBrush" Color="#1E5C3E" po:Freeze="True" />
 
-    <SolidColorBrush x:Key="CautionBgBrush" Color="#3B2B08" po:Freeze="True" />
+    <SolidColorBrush x:Key="CautionBgBrush" Color="#2C2109" po:Freeze="True" />
     <SolidColorBrush x:Key="CautionFgBrush" Color="#FCD34D" po:Freeze="True" />
-    <SolidColorBrush x:Key="CautionBorderBrush" Color="#855D10" po:Freeze="True" />
+    <SolidColorBrush x:Key="CautionBorderBrush" Color="#705012" po:Freeze="True" />
 
-    <SolidColorBrush x:Key="DiscouragedBgBrush" Color="#3D1F0D" po:Freeze="True" />
+    <SolidColorBrush x:Key="DiscouragedBgBrush" Color="#311A0E" po:Freeze="True" />
     <SolidColorBrush x:Key="DiscouragedFgBrush" Color="#FDBA74" po:Freeze="True" />
-    <SolidColorBrush x:Key="DiscouragedBorderBrush" Color="#9A4519" po:Freeze="True" />
+    <SolidColorBrush x:Key="DiscouragedBorderBrush" Color="#7F3D19" po:Freeze="True" />
 
-    <SolidColorBrush x:Key="ForbiddenBgBrush" Color="#3E1517" po:Freeze="True" />
+    <SolidColorBrush x:Key="ForbiddenBgBrush" Color="#321417" po:Freeze="True" />
     <SolidColorBrush x:Key="ForbiddenFgBrush" Color="#FCA5A5" po:Freeze="True" />
-    <SolidColorBrush x:Key="ForbiddenBorderBrush" Color="#991B1B" po:Freeze="True" />
+    <SolidColorBrush x:Key="ForbiddenBorderBrush" Color="#7F1D1D" po:Freeze="True" />
 
-    <SolidColorBrush x:Key="UnknownBgBrush" Color="#273244" po:Freeze="True" />
+    <SolidColorBrush x:Key="UnknownBgBrush" Color="#22272F" po:Freeze="True" />
     <SolidColorBrush x:Key="UnknownFgBrush" Color="#CBD5E1" po:Freeze="True" />
-    <SolidColorBrush x:Key="UnknownBorderBrush" Color="#475569" po:Freeze="True" />
+    <SolidColorBrush x:Key="UnknownBorderBrush" Color="#3F4856" po:Freeze="True" />
 
-    <!-- Verification Alert Tones -->
-    <SolidColorBrush x:Key="WarningBannerBgBrush" Color="#3B1D0A" po:Freeze="True" />
-    <SolidColorBrush x:Key="WarningBannerBorderBrush" Color="#C2410C" po:Freeze="True" />
+    <!-- Verification & System Alert Tones -->
+    <SolidColorBrush x:Key="WarningBannerBgBrush" Color="#2F1B0C" po:Freeze="True" />
+    <SolidColorBrush x:Key="WarningBannerBorderBrush" Color="#9A4B16" po:Freeze="True" />
     <SolidColorBrush x:Key="WarningBannerFgBrush" Color="#FED7AA" po:Freeze="True" />
 
-    <SolidColorBrush x:Key="InfoBannerBgBrush" Color="#172A46" po:Freeze="True" />
-    <SolidColorBrush x:Key="InfoBannerBorderBrush" Color="#2563EB" po:Freeze="True" />
-    <SolidColorBrush x:Key="InfoBannerFgBrush" Color="#BFDBFE" po:Freeze="True" />
+    <SolidColorBrush x:Key="InfoBannerBgBrush" Color="#132A2B" po:Freeze="True" />
+    <SolidColorBrush x:Key="InfoBannerBorderBrush" Color="#1D6460" po:Freeze="True" />
+    <SolidColorBrush x:Key="InfoBannerFgBrush" Color="#99F6E4" po:Freeze="True" />
 
 </ResourceDictionary>

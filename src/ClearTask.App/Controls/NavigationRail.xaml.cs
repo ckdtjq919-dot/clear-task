@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace ClearTask.App.Controls;
 
-public partial class TopConsumersBar : UserControl
+public partial class NavigationRail : UserControl
 {
-    public TopConsumersBar()
+    public NavigationRail()
     {
         InitializeComponent();
     }

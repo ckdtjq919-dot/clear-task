@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 using ClearTask.App.Infrastructure;
 using ClearTask.App.Views;
 using ClearTask.Core;
@@ -34,6 +35,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly ObservableCollection<ProcessItemViewModel> processes = [];
     private readonly Dictionary<string, ProcessItemViewModel> index = new(StringComparer.Ordinal);
     private readonly ObservableCollection<ProcessItemViewModel> topConsumers = [];
+    private readonly Queue<double> cpuSamples = new(32);
+    private const int MaxTelemetrySamples = 30;
+    private const double SparklineWidth = 184d;
+    private const double SparklineHeight = 28d;
+
+    private PointCollection cpuHistoryPoints = new();
+    private PointCollection cpuHistoryAreaPoints = new();
 
     private CancellationTokenSource? feedCts;
     private CancellationTokenSource? detailCts;
@@ -124,7 +132,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string ThemeToggleLabel => isDarkTheme ? "☀️ 라이트" : "🌙 다크";
+    public string ThemeToggleLabel => isDarkTheme ? "라이트 모드" : "다크 모드";
 
     public void SetConfirmationHandler(Func<ActionDialogRequest, bool> handler) =>
         confirmationHandler = handler;
@@ -143,7 +151,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string GroupingToggleLabel => isGroupedByApp ? "📦 앱 단위 묶어보기" : "📄 개별 프로세스 보기";
+    public string GroupingToggleLabel => isGroupedByApp ? "앱 단위 묶음" : "개별 프로세스";
 
     public string? ElevationNoticeMessage
     {
@@ -211,11 +219,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (SetProperty(ref isPaused, value))
+            {
                 OnPropertyChanged(nameof(PauseButtonLabel));
+                OnPropertyChanged(nameof(LiveStatusText));
+            }
         }
     }
 
-    public string PauseButtonLabel => isPaused ? "▶ 모니터링 재개" : "⏸ 일시 정지";
+    public string PauseButtonLabel => isPaused ? "모니터링 재개" : "일시 정지";
+    public string LiveStatusText => isPaused ? "일시 정지" : "실시간";
+
+    public PointCollection CpuHistoryPoints
+    {
+        get => cpuHistoryPoints;
+        private set => SetProperty(ref cpuHistoryPoints, value);
+    }
+
+    public PointCollection CpuHistoryAreaPoints
+    {
+        get => cpuHistoryAreaPoints;
+        private set => SetProperty(ref cpuHistoryAreaPoints, value);
+    }
 
     public bool IsMinimized
     {
@@ -281,10 +305,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public int TotalCount => processes.Count;
     public int SafeCount => processes.Count(p => p.Level == SafetyLevel.Safe);
+    public int KoreaSecurityCount => processes.Count(p => p.IsKoreaSecurity);
+    public int AttentionCount => processes.Count(p => p.NeedsAttention);
     public bool IsInitialLoading => processes.Count == 0 && FeedErrorMessage is null;
     public bool HasNoFilteredResults => processes.Count > 0 && ProcessesView.IsEmpty;
 
-    public string CountSummary => $"전체 {TotalCount}개 · 정리 안전(🟢) {SafeCount}개";
+    public string CountSummary => $"전체 {TotalCount}개 · 정리 안전 {SafeCount}개";
 
     public async Task StartAsync()
     {
@@ -399,6 +425,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         UpdateTopConsumers();
         OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(SafeCount));
+        OnPropertyChanged(nameof(KoreaSecurityCount));
+        OnPropertyChanged(nameof(AttentionCount));
         OnPropertyChanged(nameof(IsInitialLoading));
         OnPropertyChanged(nameof(HasNoFilteredResults));
         OnPropertyChanged(nameof(CountSummary));
@@ -486,6 +514,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ? string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", cpu)
             : "-";
 
+        if (summary.TotalCpuPercent is { } sample)
+            RecordCpuSample(sample);
+
         if (summary.TotalMemoryBytes is > 0 && summary.UsedMemoryBytes is >= 0)
         {
             double pct = Math.Clamp(100d * summary.UsedMemoryBytes.Value / summary.TotalMemoryBytes.Value, 0, 100);
@@ -504,7 +535,47 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         IsElevated = summary.IsElevated;
-        LastUpdatedDisplay = $"최근 갱신 {capturedAt.ToLocalTime():HH:mm:ss}";
+        LastUpdatedDisplay = $"갱신 {capturedAt.ToLocalTime():HH:mm:ss}";
+    }
+
+    private void RecordCpuSample(double cpuPercent)
+    {
+        double clamped = Math.Clamp(cpuPercent, 0d, 100d);
+        if (cpuSamples.Count >= MaxTelemetrySamples)
+            cpuSamples.Dequeue();
+        cpuSamples.Enqueue(clamped);
+
+        int count = cpuSamples.Count;
+        var line = new PointCollection(count + 1);
+        var area = new PointCollection(count + 3);
+
+        double step = SparklineWidth / (MaxTelemetrySamples - 1);
+        double startX = count == 1 ? SparklineWidth - step : (MaxTelemetrySamples - count) * step;
+
+        area.Add(new Point(startX, SparklineHeight));
+        int idx = 0;
+        foreach (double v in cpuSamples)
+        {
+            double x = startX + idx * step;
+            double y = SparklineHeight - (v / 100d) * (SparklineHeight - 3d) - 1.5d;
+            var pt = new Point(x, y);
+            line.Add(pt);
+            area.Add(pt);
+            idx++;
+        }
+        if (count == 1)
+        {
+            var only = line[0];
+            var flat = new Point(SparklineWidth, only.Y);
+            line.Add(flat);
+            area.Add(flat);
+        }
+        area.Add(new Point(SparklineWidth, SparklineHeight));
+
+        line.Freeze();
+        area.Freeze();
+        CpuHistoryPoints = line;
+        CpuHistoryAreaPoints = area;
     }
 
     private void UpdateTopConsumers()

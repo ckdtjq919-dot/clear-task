@@ -162,18 +162,20 @@ public sealed class ProcessDetailViewModel : ObservableObject
             if (isExecutingAction)
                 return "안전 검증 및 실행 중...";
             if (item.IsGroupRow)
-                return "묶음 행은 개별 펼치기 후 제어";
+                return "개별 펼치기 후 제어 가능";
             if (item.Level == SafetyLevel.Forbidden || detail?.IsCritical == true || item.RecommendedAction == RecommendedAction.None)
-                return "🔒 종료 잠금됨";
+                return "종료 잠금됨";
             if (!item.CanClose)
-                return "🔒 제어 비활성 (읽기 전용/미검증)";
+                return "제어 비활성 (읽기 전용/미검증)";
             return item.RecommendedAction == RecommendedAction.Restart
-                ? "🔄 탐색기 재시작"
-                : "🛑 안전하게 닫기";
+                ? "탐색기 재시작"
+                : "안전하게 닫기";
         }
     }
 
     public bool IsActionEnabled => !isExecutingAction && item is { CanClose: true, IsGroupRow: false, Identity: not null };
+    public bool IsRestartAction => IsActionEnabled && item?.RecommendedAction == RecommendedAction.Restart;
+    public bool IsCloseAction => IsActionEnabled && item?.RecommendedAction == RecommendedAction.Close;
 
     public void BeginLoading(ProcessItemViewModel? selected)
     {
@@ -193,6 +195,8 @@ public sealed class ProcessDetailViewModel : ObservableObject
         ActionStatusIsWarning = isWarning;
         OnPropertyChanged(nameof(ActionButtonLabel));
         OnPropertyChanged(nameof(IsActionEnabled));
+        OnPropertyChanged(nameof(IsRestartAction));
+        OnPropertyChanged(nameof(IsCloseAction));
     }
 
     public void ApplyDetail(ProcessDetail? loaded, string? fallbackMessage = null)
@@ -227,5 +231,7 @@ public sealed class ProcessDetailViewModel : ObservableObject
         OnPropertyChanged(nameof(RiskChipsText));
         OnPropertyChanged(nameof(ActionButtonLabel));
         OnPropertyChanged(nameof(IsActionEnabled));
+        OnPropertyChanged(nameof(IsRestartAction));
+        OnPropertyChanged(nameof(IsCloseAction));
     }
 }

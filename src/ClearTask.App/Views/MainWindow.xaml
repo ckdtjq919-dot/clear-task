@@ -3,55 +3,25 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:ClearTask.App.Controls"
         Title="{StaticResource StrAppTitle}"
-        Width="1240"
-        Height="780"
-        MinWidth="960"
-        MinHeight="620"
-        Background="{DynamicResource AppBackgroundBrush}"
+        Width="1280"
+        Height="800"
+        MinWidth="1020"
+        MinHeight="640"
+        Background="{DynamicResource CanvasBgBrush}"
         FontFamily="{StaticResource AppFontFamily}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         WindowStartupLocation="CenterScreen">
 
-    <Grid Margin="16,14,16,10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <!-- Edge-to-Edge 3-Plane Native Workbench (Zero Floating Margins / Zero Nested Cards) -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="228" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="368" />
+        </Grid.ColumnDefinitions>
 
-        <!-- Zone 1: System Summary Header -->
-        <controls:SystemSummaryBar Grid.Row="0" Margin="0,0,0,12" />
-
-        <!-- Zone 2: Top 3 Resource Consumers & Notices -->
-        <controls:TopConsumersBar Grid.Row="1" Margin="0,0,0,12" />
-
-        <!-- Zone 3: Search, Quick Filters, Grouping & Sort -->
-        <controls:ProcessFilterBar x:Name="FilterBar" Grid.Row="2" Margin="0,0,0,10" />
-
-        <!-- Zone 4: Master-Detail Split -->
-        <Grid Grid.Row="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.45*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="1*" MinWidth="360" />
-            </Grid.ColumnDefinitions>
-
-            <controls:ProcessListPanel Grid.Column="0" />
-            <controls:ProcessDetailPanel Grid.Column="2" />
-        </Grid>
-
-        <!-- Footer Status & Keyboard Shortcut Bar -->
-        <DockPanel Grid.Row="4" Margin="2,8,2,0">
-            <TextBlock Text="{Binding CountSummary}"
-                       FontSize="11.5"
-                       Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Text="{StaticResource StrShortcutHint}"
-                       DockPanel.Dock="Right"
-                       HorizontalAlignment="Right"
-                       FontSize="11.5"
-                       Foreground="{DynamicResource TextMutedBrush}" />
-        </DockPanel>
+        <controls:NavigationRail Grid.Column="0" />
+        <controls:ProcessWorkspace x:Name="Workspace" Grid.Column="1" />
+        <controls:ProcessDetailPanel Grid.Column="2" />
     </Grid>
 </Window>

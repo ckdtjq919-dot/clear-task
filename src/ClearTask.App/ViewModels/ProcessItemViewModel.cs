@@ -63,11 +63,11 @@ public sealed class ProcessItemViewModel : ObservableObject
 
     public string SafetyBadgeText => row.Level switch
     {
-        SafetyLevel.Safe => "🟢 안전",
-        SafetyLevel.Caution => "🟡 주의",
-        SafetyLevel.Discouraged => "🟠 비권장",
-        SafetyLevel.Forbidden => "🔴 절대 금지",
-        _ => "⚪ 확인 필요"
+        SafetyLevel.Safe => "안전",
+        SafetyLevel.Caution => "주의",
+        SafetyLevel.Discouraged => "비권장",
+        SafetyLevel.Forbidden => "절대 금지",
+        _ => "확인 필요"
     };
 
     public string TopConsumerMetric =>

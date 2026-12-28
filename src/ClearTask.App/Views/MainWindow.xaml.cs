@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using ClearTask.App.Services;
 using ClearTask.App.ViewModels;
 
 namespace ClearTask.App.Views;
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
             return dialog.ShowDialog() == true;
         });
 
+        SourceInitialized += (_, _) => WindowChromeHelper.ApplyTitleBarTheme(this, viewModel.IsDarkTheme);
         Loaded += OnLoaded;
         Closed += OnClosed;
         StateChanged += OnStateChanged;
@@ -47,7 +49,7 @@ public partial class MainWindow : Window
         var modifiers = Keyboard.Modifiers;
         if (modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
-            FilterBar.FocusSearch();
+            Workspace.FocusSearch();
             e.Handled = true;
             return;
         }

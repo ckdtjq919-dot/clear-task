@@ -39,6 +39,29 @@ public sealed class SafetyLevelToBrushConverter : IValueConverter
         Binding.DoNothing;
 }
 
+public sealed class SafetyLevelToIconConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        string key = (value as SafetyLevel?) switch
+        {
+            SafetyLevel.Safe => "IconSafe",
+            SafetyLevel.Caution => "IconCaution",
+            SafetyLevel.Discouraged => "IconDiscouraged",
+            SafetyLevel.Forbidden => "IconForbidden",
+            _ => "IconUnknown"
+        };
+
+        if (Application.Current?.TryFindResource(key) is Geometry geometry)
+            return geometry;
+
+        return Geometry.Empty;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
 public sealed class BoolToVisibilityConverter : IValueConverter
 {
     public bool Invert { get; set; }

@@ -7,8 +7,11 @@ public static class ThemeManager
     private const string LightUri = "Themes/Colors.Light.xaml";
     private const string DarkUri = "Themes/Colors.Dark.xaml";
 
+    public static bool IsDark { get; private set; }
+
     public static void Apply(bool dark)
     {
+        IsDark = dark;
         var dictionaries = Application.Current?.Resources?.MergedDictionaries;
         if (dictionaries is null || dictionaries.Count == 0)
             return;
@@ -33,5 +36,7 @@ public static class ThemeManager
             dictionaries[existingIndex] = next;
         else
             dictionaries.Insert(0, next);
+
+        WindowChromeHelper.ApplyToOpenWindows(dark);
     }
 }

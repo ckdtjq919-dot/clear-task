@@ -31,6 +31,7 @@ public partial class ActionConfirmDialog : Window
     {
         InitializeComponent();
         mode = request.Mode;
+        SourceInitialized += (_, _) => Services.WindowChromeHelper.ApplyTitleBarTheme(this, Services.ThemeManager.IsDark);
 
         ApplyTone(request.Level);
         TargetSummaryText.Text = $"{request.DisplayName} ({request.ExecutableName} · PID {request.ProcessId})";
@@ -62,8 +63,8 @@ public partial class ActionConfirmDialog : Window
                 {
                     bool windowlessOrSafe = request.Level == SafetyLevel.Safe && request.DataLossRisk == false;
                     ForceWarningTitleText.Text = windowlessOrSafe
-                        ? "⚠️ 백그라운드/트레이 프로그램 강제 종료 확인"
-                        : "⚠️ 정상 종료 요청에 응답하지 않았습니다";
+                        ? "백그라운드/트레이 프로그램 강제 종료 확인"
+                        : "정상 종료 요청에 응답하지 않았습니다";
                     ForceWarningBodyText.Text = request.ControllerReason;
                 }
                 ForceWarningPanel.Visibility = Visibility.Visible;

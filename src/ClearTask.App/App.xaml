@@ -6,6 +6,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Colors.Light.xaml" />
+                <ResourceDictionary Source="Themes/Icons.xaml" />
                 <ResourceDictionary Source="Themes/Styles.xaml" />
                 <ResourceDictionary Source="Resources/Strings.ko.xaml" />
             </ResourceDictionary.MergedDictionaries>
@@ -13,6 +14,7 @@
             <conv:SafetyLevelToBrushConverter x:Key="SafetyBgConverter" Role="Background" />
             <conv:SafetyLevelToBrushConverter x:Key="SafetyFgConverter" Role="Foreground" />
             <conv:SafetyLevelToBrushConverter x:Key="SafetyBorderConverter" Role="Border" />
+            <conv:SafetyLevelToIconConverter x:Key="SafetyIconConverter" />
             <conv:BoolToVisibilityConverter x:Key="BoolToVisConverter" Invert="False" />
             <conv:BoolToVisibilityConverter x:Key="InvBoolToVisConverter" Invert="True" />
             <conv:NullOrEmptyToVisibilityConverter x:Key="HasContentToVisConverter" Invert="False" />
