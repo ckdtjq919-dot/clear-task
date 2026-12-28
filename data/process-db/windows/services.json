@@ -1,0 +1,222 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": "1.0.0",
+  "entries": [
+    {
+      "id": "windows.service.wuauserv",
+      "displayName": { "ko": "Windows 업데이트", "en": "Windows Update" },
+      "description": { "ko": "Windows 보안 패치와 기능 업데이트를 확인하고 다운로드·설치합니다.", "en": "Checks for, downloads, and installs Windows updates." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "service", "update"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["wuauserv"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "진행 중인 Windows 업데이트 다운로드나 설치가 중단될 수 있습니다.", "en": "Ongoing Windows update downloads or installations may be interrupted." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.dosvc",
+      "displayName": { "ko": "Windows 업데이트 전송 최적화", "en": "Delivery Optimization" },
+      "description": { "ko": "Windows 업데이트 및 Store 앱 다운로드 속도를 높이기 위해 백그라운드 전송을 관리합니다.", "en": "Manages background delivery for Windows updates and Microsoft Store apps." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "service", "update", "network"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["DoSvc"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "업데이트나 Store 앱 다운로드가 일시 중단될 수 있으며 곧 다시 실행됩니다.", "en": "Update or Store downloads may pause until the service restarts." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.audiosrv",
+      "displayName": { "ko": "Windows 오디오 서비스", "en": "Windows Audio" },
+      "description": { "ko": "PC의 스피커, 헤드셋, 마이크 소리 입출력을 관리합니다.", "en": "Manages audio output and microphone input for Windows apps." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.audio",
+      "tags": ["windows", "service", "audio"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Audiosrv", "AudioEndpointBuilder"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "PC 소리와 마이크가 즉시 멈출 수 있습니다.", "en": "System audio output and microphone input will stop." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.dnscache",
+      "displayName": { "ko": "DNS 클라이언트 (웹 주소 변환)", "en": "DNS Client" },
+      "description": { "ko": "웹사이트 주소를 실제 인터넷 IP로 변환하고 기억해 웹 로딩을 빠르게 합니다.", "en": "Resolves and caches domain names for internet connections." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.network",
+      "tags": ["windows", "service", "network", "dns"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Dnscache"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "웹사이트 접속과 인터넷 통신에 장애가 발생할 수 있습니다.", "en": "Web browsing and domain name resolution may fail." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.dhcp",
+      "displayName": { "ko": "DHCP 클라이언트 (IP 주소 자동 할당)", "en": "DHCP Client" },
+      "description": { "ko": "공유기나 네트워크로부터 PC의 인터넷 IP 주소를 자동으로 받아 유지합니다.", "en": "Automatically obtains and renews IP addresses for network adapters." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.network",
+      "tags": ["windows", "service", "network", "ip"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["Dhcp"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "와이파이·유선 인터넷 연결이 끊길 수 있습니다.", "en": "Wi-Fi or Ethernet internet connectivity may drop." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.bfe",
+      "displayName": { "ko": "Windows 방화벽 필터링 엔진", "en": "Base Filtering Engine" },
+      "description": { "ko": "Windows 방화벽과 네트워크 보안 규칙을 적용하는 핵심 보안 서비스입니다.", "en": "Manages Windows Firewall and IPsec network security policies." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.security",
+      "tags": ["windows", "service", "firewall", "security"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["BFE"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "방화벽 보호와 일부 네트워크 연결이 중단됩니다.", "en": "Firewall protection and dependent network services will stop." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.eventlog",
+      "displayName": { "ko": "Windows 이벤트 로그", "en": "Windows Event Log" },
+      "description": { "ko": "시스템 오류, 보안 이벤트, 앱 실행 기록을 저장해 문제 해결을 돕습니다.", "en": "Records system, security, and application diagnostic events." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.services",
+      "tags": ["windows", "service", "logging"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["EventLog"]
+      },
+      "safety": {
+        "level": "forbidden",
+        "impact": { "ko": "오류 기록과 보안 감사가 중단되며 시스템 진단 기능이 동작하지 않습니다.", "en": "System diagnostics and security event auditing stop working." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.service.sysmain",
+      "displayName": { "ko": "SysMain (앱 빠른 실행 캐시)", "en": "SysMain (Superfetch)" },
+      "description": { "ko": "자주 쓰는 프로그램을 메모리에 미리 준비해 실행 속도를 높이는 서비스입니다. 부팅 직후 디스크를 잠시 많이 쓸 수 있습니다.", "en": "Preloads frequently used apps into memory to speed up launches." },
+      "category": "windows-service",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.performance",
+      "tags": ["windows", "service", "disk", "cache"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["svchost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\svchost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"],
+        "serviceNames": ["SysMain"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "시스템에는 큰 문제가 없지만 서비스 호스트가 자동 재실행되거나 앱 초기 실행이 약간 느려질 수 있습니다.", "en": "The service may restart automatically and app cold launches can slow slightly." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    }
+  ]
+}
