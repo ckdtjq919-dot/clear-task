@@ -24,7 +24,7 @@ public sealed class DatabaseTests
             .Where(p => Path.GetFileName(p) is not ("manifest.json" or "schema.json")).ToArray();
         Assert.True(files.Length >= 4);
         int expected = files.Sum(file => JsonNode.Parse(File.ReadAllText(file))!["entries"]!.AsArray().Count);
-        Assert.True(expected >= 39);
+        Assert.True(expected >= 57);
         Assert.Equal(expected, Db.Count);
     }
 
@@ -34,6 +34,9 @@ public sealed class DatabaseTests
         var result = Matcher.Match(Db, Host("wuauserv", "Dnscache"));
         Assert.Equal(VerificationState.Verified, result.Verification);
         Assert.Contains(result.Rules, r => r.Id == "windows.service.wuauserv");
+        Assert.Equal(2, result.Rules.Count);
+        Assert.All(result.Rules, r => Assert.NotEmpty(r.Match.ServiceNames!));
+        Assert.Equal("windows.system.svchost-generic", Assert.Single(Matcher.Match(Db, Host("other")).Rules).Id);
         Assert.Equal(SafetyLevel.Forbidden, result.Decision.Level);
         Assert.Equal(RecommendedAction.None, result.Decision.RecommendedAction);
         Assert.False(result.Decision.CanClose);
@@ -72,8 +75,49 @@ public sealed class DatabaseTests
             ParentState.Unavailable, null, null, false);
         var result = Matcher.Match(Db, evidence);
         Assert.Equal(VerificationState.Partial, result.Verification);
+        foreach (var status in new[] { SignatureState.Invalid, SignatureState.Untrusted, SignatureState.Unsigned })
+        {
+            var bad = Matcher.Match(Db, evidence with { Signature = new(status) });
+            Assert.Equal(VerificationState.Mismatch, bad.Verification);
+            Assert.Contains("signature", bad.Reasons);
+        }
         Assert.Null(result.Decision.Level);
         Assert.Equal(RecommendedAction.None, result.Decision.RecommendedAction);
+    }
+
+    [Theory]
+    [InlineData("ko", "실행 파일")]
+    [InlineData("en", "The file")]
+    public async Task ExplainsMismatchInSelectedLanguage(string language, string prefix)
+    {
+        var frame = new Frame([new(10, "chrome.exe", 50, 0, 0, 512)], 100, 20, 10000, 5000, false);
+        var feed = new WindowsProcessFeed(() => frame, _ => new(@"C:\other\chrome.exe", false, false),
+            _ => [], _ => Windows, language: language, database: Db, matcher: Matcher);
+        var detail = await feed.GetDetailAsync(new(10, 50));
+        Assert.NotNull(detail);
+        Assert.StartsWith(prefix, Assert.Single(detail.MismatchReasons));
+    }
+
+    [Fact]
+    public void FileCacheCoalescesParallelLookupsAndInvalidatesChanges()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            int calls = 0;
+            var cache = new SignatureCache(_ => { Interlocked.Increment(ref calls); return Windows; }, 1);
+            Parallel.For(0, 80, _ => Assert.Equal(Windows, cache.Get(path)));
+            Assert.Equal(1, calls);
+            File.AppendAllText(path, "changed");
+            cache.Get(path);
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-1));
+            cache.Get(path);
+            Assert.Equal(3, calls);
+            cache.Get(typeof(DatabaseTests).Assembly.Location);
+            cache.Get(path);
+            Assert.Equal(5, calls);
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]

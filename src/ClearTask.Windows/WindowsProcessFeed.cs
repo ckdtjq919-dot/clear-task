@@ -19,7 +19,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
 
     public WindowsProcessFeed(string language = "ko", Func<TimeSpan>? intervalProvider = null,
         IProcessDatabase? database = null, IProcessMatcher? matcher = null)
-        : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, Authenticode.Check, language, intervalProvider, SystemReader.StillAlive,
+        : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, new SignatureCache(Authenticode.Check).Get, language, intervalProvider, SystemReader.StillAlive,
             database, matcher) { batchServices = true; }
 
     internal WindowsProcessFeed(Func<Frame> read, Func<ProcessIdentity, ImageInfo> inspect,
@@ -93,7 +93,7 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                 if (database != null && image.Path != null && !image.AccessDenied &&
                     database.Find(process.Name) is { Count: > 0 } candidates)
                 {
-                    if (image.Signature == null)
+                    if (batchServices || image.Signature == null)
                         cache[id] = image = image with { Signature = signature(image.Path) };
                     IReadOnlyList<string>? hosted = null;
                     if (candidates.Any(r => r.Match.ServiceNames?.Length > 0) ||
@@ -167,11 +167,22 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
         bool? Combine(Func<ProcessRule, bool?> select) =>
             rules.Any(r => select(r) == true) ? true :
             rules.Count > 0 && rules.All(r => select(r) == false) ? false : null;
-        return new(id, hosted, result?.Reasons ?? [], Combine(r => r.Safety.AutoRestart),
+        return new(id, hosted, result?.Reasons.Select(Explain).ToArray() ?? [], Combine(r => r.Safety.AutoRestart),
             Combine(r => r.Safety.DataLossRisk), result?.Decision.RequiresConfirmation ?? false,
             current.ParentPid, state, trust.State, image.Critical, result?.Verification ?? VerificationState.Unknown,
             Mask(image.Path!), trust.SignerCommonName);
     }
+
+    private string Explain(string code) => code switch
+    {
+        "path" => ProcessRules.Text(language, "실행 파일이 알려진 설치 위치와 다른 곳에 있습니다.", "The file is outside its expected installation folder."),
+        "parent" => ProcessRules.Text(language, "이 프로그램을 시작한 앱이 예상과 다릅니다.", "A different app started this program."),
+        "signature" => ProcessRules.Text(language, "파일의 디지털 서명이 없거나 신뢰할 수 없습니다.", "The file has no trusted digital signature."),
+        "signer" => ProcessRules.Text(language, "파일에 서명한 회사가 예상과 다릅니다.", "The file was signed by a different publisher."),
+        "microsoft-root" => ProcessRules.Text(language, "Microsoft 서명 확인 결과가 예상과 다릅니다.", "The Microsoft signature check did not match the expected result."),
+        "thumbprint" => ProcessRules.Text(language, "서명 인증서가 등록된 인증서와 다릅니다.", "The signing certificate differs from the one on record."),
+        _ => ProcessRules.Text(language, "프로그램 정보를 확인할 수 없습니다.", "The program could not be identified.")
+    };
 
     internal static string Mask(string path)
     {

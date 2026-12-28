@@ -52,13 +52,15 @@ public sealed class ProcessMatcher : IProcessMatcher
         }
 
         var generic = candidates.Where(r => r.Match.ServiceNames is not { Length: > 0 }).ToArray();
-        if (generic.Length > 0) Resolve(generic);
+
         if (host || candidates.Any(r => r.Match.ServiceNames is { Length: > 0 }))
         {
             if (services is not { Count: > 0 }) partial = true;
             else foreach (var service in services)
                 Resolve(candidates.Where(r => r.Match.ServiceNames?.Contains(service, IgnoreCase) == true));
         }
+
+        if (matched.Count == 0 && generic.Length > 0) Resolve(generic);
 
         var state = candidates.Length == 0 ? VerificationState.Unknown :
             mismatch ? VerificationState.Mismatch : ambiguous ? VerificationState.Ambiguous :
@@ -74,6 +76,8 @@ public sealed class ProcessMatcher : IProcessMatcher
     private static string? Validate(ProcessRule rule, ProcessEvidence evidence)
     {
         var match = rule.Match;
+        if (evidence.Signature.State is SignatureState.Invalid or SignatureState.Untrusted)
+            return "signature";
         if (evidence.Path != null && !match.PathGlobs.Any(p => PathGlob.Matches(p, evidence.Path)))
             return "path";
         if (match.ParentValidationMode == "required" && evidence.Parent == ParentState.Present &&
@@ -83,13 +87,14 @@ public sealed class ProcessMatcher : IProcessMatcher
 
         var sig = evidence.Signature;
         var expected = match.Signature;
-        if (rule.VerificationStatus == "draft" || sig.State == SignatureState.Unknown) return null;
+        if (sig.State == SignatureState.Unknown) return null;
         if (expected.Required && sig.State != SignatureState.ValidOfflineRevocationUnchecked)
             return "signature";
-        if (expected.SignerCNs is { Length: > 0 } names && !names.Contains(sig.SignerCommonName, IgnoreCase))
-            return "signer";
         if (expected.IsMicrosoftSigned.HasValue && expected.IsMicrosoftSigned != sig.IsMicrosoftSigned)
             return "microsoft-root";
+        if (rule.VerificationStatus == "draft") return null;
+        if (expected.SignerCNs is { Length: > 0 } names && !names.Contains(sig.SignerCommonName, IgnoreCase))
+            return "signer";
         if (expected.CertificateThumbprints is { Length: > 0 } pins &&
             !pins.Contains(sig.Thumbprint, IgnoreCase) && !pins.Contains(sig.Sha1Thumbprint, IgnoreCase))
             return "thumbprint";
