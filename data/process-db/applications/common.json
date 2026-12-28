@@ -167,6 +167,91 @@
         "dataLossRisk": true,
         "requiresConfirmation": true
       }
+    },
+    {
+      "id": "app.utility.onedrive",
+      "displayName": { "ko": "Microsoft OneDrive (클라우드 동기화)", "en": "Microsoft OneDrive" },
+      "description": { "ko": "바탕화면·문서 폴더의 파일을 Microsoft 클라우드에 자동 백업하고 동기화합니다. 파일이 많을 때 디스크·네트워크를 쓸 수 있습니다.", "en": "Syncs and backs up files to Microsoft OneDrive cloud storage." },
+      "category": "utility",
+      "publisher": "Microsoft Corporation",
+      "groupId": "app.onedrive",
+      "tags": ["cloud", "sync", "tray"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["OneDrive.exe"],
+        "pathGlobs": [
+          "%ProgramFiles%\\Microsoft OneDrive\\OneDrive.exe",
+          "%ProgramFiles(x86)%\\Microsoft OneDrive\\OneDrive.exe",
+          "%LocalAppData%\\Microsoft\\OneDrive\\OneDrive.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Corporation"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "safe",
+        "impact": { "ko": "클라우드 파일 자동 동기화가 일시 중지됩니다. 나중에 OneDrive를 다시 켜면 이어서 동기화됩니다.", "en": "Pauses cloud file syncing until OneDrive is opened again." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "app.utility.vscode",
+      "displayName": { "ko": "Visual Studio Code", "en": "Visual Studio Code" },
+      "description": { "ko": "코드 및 텍스트 편집기입니다. 여러 창이나 확장 프로그램을 띄우면 메모리를 많이 쓸 수 있습니다.", "en": "Code editor; memory usage scales with extensions and open workspaces." },
+      "category": "utility",
+      "publisher": "Microsoft Corporation",
+      "groupId": "app.vscode",
+      "tags": ["developer", "editor", "multi-process"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["Code.exe"],
+        "pathGlobs": [
+          "%LocalAppData%\\Programs\\Microsoft VS Code\\Code.exe",
+          "%ProgramFiles%\\Microsoft VS Code\\Code.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Corporation"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "열려 있는 VS Code 창과 저장하지 않은 코드 편집 내용이 닫힐 수 있습니다.", "en": "Open VS Code windows and unsaved file edits may be closed." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "app.utility.nodejs",
+      "displayName": { "ko": "Node.js 런타임", "en": "Node.js Runtime" },
+      "description": { "ko": "개발 서버, 빌드 도구, 또는 JavaScript 기반 도구를 실행하는 런타임입니다.", "en": "JavaScript runtime executing dev servers, scripts, or CLI tools." },
+      "category": "utility",
+      "publisher": "OpenJS Foundation",
+      "groupId": "app.nodejs",
+      "tags": ["developer", "runtime"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["node.exe"],
+        "pathGlobs": [
+          "%ProgramFiles%\\nodejs\\node.exe",
+          "%ProgramFiles(x86)%\\nodejs\\node.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["OpenJS Foundation"], "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "실행 중인 로컬 개발 서버나 Node.js 기반 백그라운드 작업이 중단됩니다.", "en": "Stops the running Node.js dev server or background script." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
     }
   ]
 }
