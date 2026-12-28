@@ -1,0 +1,494 @@
+<Window x:Class="ClearTask.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:ClearTask.App.ViewModels"
+        Title="{StaticResource StrAppTitle}"
+        Width="1240"
+        Height="780"
+        MinWidth="960"
+        MinHeight="620"
+        Background="{StaticResource AppBackgroundBrush}"
+        FontFamily="{StaticResource AppFontFamily}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Zone 1: System Summary Header -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="ClearTask" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Border Background="{StaticResource InfoBannerBgBrush}"
+                            BorderBrush="{StaticResource InfoBannerBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12"
+                            Padding="9,3"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{StaticResource StrPhase1ReadOnlyBadge}"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource InfoBannerFgBrush}" />
+                    </Border>
+                </StackPanel>
+
+                <!-- CPU & Memory Summary -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,10,0"
+                            ToolTip="{StaticResource StrCpuTooltip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="CPU" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TotalCpuDisplay}" FontSize="15" FontWeight="Bold"
+                                       Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="8" Padding="12,6"
+                            ToolTip="{StaticResource StrMemoryTooltip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="메모리" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding MemorySummaryDisplay}" FontSize="14" FontWeight="SemiBold"
+                                       Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <ProgressBar Width="88" Height="7" Minimum="0" Maximum="100" Value="{Binding MemoryUsagePercent}"
+                                         Foreground="{StaticResource AccentBrush}" Background="White" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Elevation + Pause -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="7" Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ElevationLabel}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+                    <Button Content="{Binding PauseButtonLabel}"
+                            Command="{Binding TogglePauseCommand}"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            AutomationProperties.Name="모니터링 일시 정지 또는 재개" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Zone 2: Top 3 Resource Consumers -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,12">
+            <DockPanel Margin="2,0,2,6">
+                <TextBlock Text="{StaticResource StrTopConsumersTitle}"
+                           FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding LastUpdatedDisplay}"
+                           DockPanel.Dock="Right" HorizontalAlignment="Right"
+                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+            </DockPanel>
+
+            <ItemsControl ItemsSource="{Binding TopConsumers}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="3" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource TopConsumerCardButtonStyle}"
+                                Margin="0,0,8,0"
+                                Command="{Binding DataContext.SelectTopConsumerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                                    <Border DockPanel.Dock="Right"
+                                            Background="{Binding Level, Converter={StaticResource SafetyBgConverter}}"
+                                            BorderBrush="{Binding Level, Converter={StaticResource SafetyBorderConverter}}"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="7,2">
+                                        <TextBlock Text="{Binding SafetyBadgeText}"
+                                                   FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{Binding Level, Converter={StaticResource SafetyFgConverter}}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               FontSize="13.5" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,0,8,0"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Grid.Row="1"
+                                           Text="{Binding TopConsumerMetric}"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Typography.NumeralAlignment="Tabular" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Feed error banner (if any) -->
+            <Border Visibility="{Binding FeedErrorMessage, Converter={StaticResource HasContentToVisConverter}}"
+                    Background="{StaticResource WarningBannerBgBrush}"
+                    BorderBrush="{StaticResource WarningBannerBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,8"
+                    Margin="0,8,0,0">
+                <TextBlock Text="{Binding FeedErrorMessage}" Foreground="{StaticResource WarningBannerFgBrush}" FontSize="12.5" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <!-- Zone 3: Search, Quick Filters & Sort -->
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="310" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Search box -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="10,4" Margin="0,0,12,0">
+                <Grid>
+                    <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             FontSize="13"
+                             VerticalContentAlignment="Center"
+                             Padding="0,3,24,3"
+                             AutomationProperties.Name="프로세스 검색" />
+                    <TextBlock Text="{StaticResource StrSearchPlaceholder}"
+                               IsHitTestVisible="False"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               FontSize="12.5"
+                               VerticalAlignment="Center"
+                               Visibility="{Binding SearchQuery, Converter={StaticResource EmptyToVisConverter}}" />
+                    <Button Content="✕"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Foreground="{StaticResource TextMutedBrush}"
+                            Cursor="Hand"
+                            Padding="4,0"
+                            Command="{Binding ClearSearchCommand}"
+                            Visibility="{Binding SearchQuery, Converter={StaticResource HasContentToVisConverter}}"
+                            AutomationProperties.Name="검색어 지우기" />
+                </Grid>
+            </Border>
+
+            <!-- Quick Filter Pills -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <RadioButton GroupName="QuickFilters"
+                             Content="{StaticResource StrFilterAll}"
+                             Style="{StaticResource FilterPillRadioStyle}"
+                             IsChecked="{Binding IsAllFilter, Mode=OneWay}"
+                             Command="{Binding SelectFilterCommand}"
+                             CommandParameter="{x:Static vm:ProcessQuickFilter.All}" />
+                <RadioButton GroupName="QuickFilters"
+                             Content="{StaticResource StrFilterSafe}"
+                             Style="{StaticResource FilterPillRadioStyle}"
+                             IsChecked="{Binding IsSafeFilter, Mode=OneWay}"
+                             Command="{Binding SelectFilterCommand}"
+                             CommandParameter="{x:Static vm:ProcessQuickFilter.SafeToClose}" />
+                <RadioButton GroupName="QuickFilters"
+                             Content="{StaticResource StrFilterKoreaSecurity}"
+                             Style="{StaticResource FilterPillRadioStyle}"
+                             IsChecked="{Binding IsKoreaFilter, Mode=OneWay}"
+                             Command="{Binding SelectFilterCommand}"
+                             CommandParameter="{x:Static vm:ProcessQuickFilter.KoreaSecurity}" />
+                <RadioButton GroupName="QuickFilters"
+                             Content="{StaticResource StrFilterAttention}"
+                             Style="{StaticResource FilterPillRadioStyle}"
+                             IsChecked="{Binding IsAttentionFilter, Mode=OneWay}"
+                             Command="{Binding SelectFilterCommand}"
+                             CommandParameter="{x:Static vm:ProcessQuickFilter.NeedsAttention}" />
+            </StackPanel>
+
+            <!-- Count + Sort -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding CountSummary}"
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" Margin="0,0,12,0" />
+                <ComboBox Width="136" Height="30" VerticalContentAlignment="Center"
+                          SelectedValuePath="Tag"
+                          SelectedValue="{Binding SortMode}"
+                          AutomationProperties.Name="정렬 기준">
+                    <ComboBoxItem Content="메모리 높은 순" Tag="{x:Static vm:ProcessSortMode.MemoryDesc}" />
+                    <ComboBoxItem Content="CPU 높은 순" Tag="{x:Static vm:ProcessSortMode.CpuDesc}" />
+                    <ComboBoxItem Content="정리 안전 순" Tag="{x:Static vm:ProcessSortMode.SafetyAsc}" />
+                    <ComboBoxItem Content="이름 순" Tag="{x:Static vm:ProcessSortMode.NameAsc}" />
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+
+        <!-- Zone 4: Master-Detail Split -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.45*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Virtualized Process List -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Column Header -->
+                    <Border Grid.Row="0" Background="{StaticResource SubtleSurfaceBrush}"
+                            BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="0,0,0,1"
+                            Padding="14,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="86" />
+                                <ColumnDefinition Width="104" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="프로세스 · 쉬운 역할 설명" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1" Text="CPU" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrCpuTooltip}" />
+                            <TextBlock Grid.Column="2" Text="메모리" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrMemoryTooltip}" />
+                            <TextBlock Grid.Column="3" Text="종료 안전성" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" ToolTip="{StaticResource StrSafetyTooltip}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Virtualized Rows -->
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding ProcessesView}"
+                             SelectedItem="{Binding SelectedProcess, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource ProcessRowContainerStyle}"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.CanContentScroll="True"
+                             VirtualizingStackPanel.IsVirtualizing="True"
+                             VirtualizingStackPanel.VirtualizationMode="Recycling"
+                             AutomationProperties.Name="실행 중인 프로세스 목록">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="86" />
+                                        <ColumnDefinition Width="104" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontSize="13.5" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding SecondaryLine}"
+                                                   FontSize="11.5"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding CpuDisplay}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               FontSize="12.5"
+                                               Typography.NumeralAlignment="Tabular" />
+
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding MemoryDisplay}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               FontSize="12.5"
+                                               FontWeight="Medium"
+                                               Typography.NumeralAlignment="Tabular" />
+
+                                    <Border Grid.Column="3"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="{Binding Level, Converter={StaticResource SafetyBgConverter}}"
+                                            BorderBrush="{Binding Level, Converter={StaticResource SafetyBorderConverter}}"
+                                            BorderThickness="1"
+                                            CornerRadius="11"
+                                            Padding="8,3">
+                                        <TextBlock Text="{Binding SafetyBadgeText}"
+                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{Binding Level, Converter={StaticResource SafetyFgConverter}}" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- Right: Process Detail Inspector Panel -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="18">
+                <Grid>
+                    <!-- Empty Selection State -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="{Binding DetailViewModel.HasSelection, Converter={StaticResource InvBoolToVisConverter}}">
+                        <TextBlock Text="{StaticResource StrSelectPromptTitle}"
+                                   FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                        <TextBlock Text="{StaticResource StrSelectPromptBody}"
+                                   FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Center" MaxWidth="290" />
+                    </StackPanel>
+
+                    <!-- Selected Process Detail -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding DetailViewModel.HasSelection, Converter={StaticResource BoolToVisConverter}}">
+                        <StackPanel DataContext="{Binding DetailViewModel}">
+                            <!-- Header -->
+                            <TextBlock Text="{Binding Item.DisplayName}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
+                            <TextBlock FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,12">
+                                <Run Text="{Binding Item.ExecutableName, Mode=OneWay}" />
+                                <Run Text=" · PID " />
+                                <Run Text="{Binding Item.ProcessId, Mode=OneWay}" />
+                                <Run Text=" · " />
+                                <Run Text="{Binding Item.MemoryDisplay, Mode=OneWay}" />
+                                <Run Text=" · CPU " />
+                                <Run Text="{Binding Item.CpuDisplay, Mode=OneWay}" />
+                            </TextBlock>
+
+                            <!-- Easy Role Description -->
+                            <TextBlock Text="{Binding Item.Description}"
+                                       FontSize="13.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,14"
+                                       Visibility="{Binding Item.Description, Converter={StaticResource HasContentToVisConverter}}" />
+
+                            <!-- Mismatch Warning Box -->
+                            <Border Visibility="{Binding IsMismatch, Converter={StaticResource BoolToVisConverter}}"
+                                    Background="{StaticResource WarningBannerBgBrush}"
+                                    BorderBrush="{StaticResource WarningBannerBorderBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="⚠️ 신원 불일치 감지 (사칭 가능성 점검 필요)"
+                                               FontWeight="Bold" FontSize="13" Foreground="{StaticResource WarningBannerFgBrush}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding MismatchReasons}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat='• {0}'}"
+                                                           FontSize="12" Foreground="{StaticResource WarningBannerFgBrush}"
+                                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Safety Rating & Impact Box -->
+                            <Border Background="{Binding Item.Level, Converter={StaticResource SafetyBgConverter}}"
+                                    BorderBrush="{Binding Item.Level, Converter={StaticResource SafetyBorderConverter}}"
+                                    BorderThickness="1" CornerRadius="9" Padding="14" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock Text="{Binding Item.SafetyBadgeText}"
+                                                   FontSize="14" FontWeight="Bold"
+                                                   Foreground="{Binding Item.Level, Converter={StaticResource SafetyFgConverter}}" />
+                                        <TextBlock Text="끄면 생기는 일"
+                                                   DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{Binding Item.Level, Converter={StaticResource SafetyFgConverter}}" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding ImpactText}"
+                                               FontSize="13" LineHeight="19" TextWrapping="Wrap"
+                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{Binding RiskChipsText}"
+                                               FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{Binding Item.Level, Converter={StaticResource SafetyFgConverter}}"
+                                               Margin="0,8,0,0"
+                                               Visibility="{Binding RiskChipsText, Converter={StaticResource HasContentToVisConverter}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Hosted Windows Services (svchost) -->
+                            <Border Visibility="{Binding HasHostedServices, Converter={StaticResource BoolToVisConverter}}"
+                                    Background="{StaticResource SubtleSurfaceBrush}"
+                                    CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="이 호스트에서 실행 중인 Windows 서비스" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding HostedServices}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="White" BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,6,6">
+                                                    <TextBlock Text="{Binding}" FontSize="12" FontWeight="Medium" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Verification & Metadata Table -->
+                            <Border Background="{StaticResource SubtleSurfaceBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding VerificationTitle}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,3" />
+                                    <TextBlock Text="{Binding VerificationGuidance}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="86" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="서명 상태" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,5" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SignatureDisplay}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,5" />
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="제작사/서명자" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,5" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SignerDisplay}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,5" />
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="실행 위치" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,5" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DisplayPathText}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,5" />
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="부모 프로세스" FontSize="12" Foreground="{StaticResource TextMutedBrush}" />
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ParentSummary}" FontSize="12" TextWrapping="Wrap" />
+                                    </Grid>
+
+                                    <TextBlock Text="상세 정보를 확인하는 중..."
+                                               FontSize="11.5" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,0"
+                                               Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisConverter}}" />
+                                    <TextBlock Text="{Binding StatusMessage}"
+                                               FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                               Visibility="{Binding StatusMessage, Converter={StaticResource HasContentToVisConverter}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Action Area (Locked in Phase 1) -->
+                            <Button Content="{Binding ActionButtonLabel}"
+                                    IsEnabled="{Binding IsActionEnabled}"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    Padding="14,9"
+                                    FontWeight="SemiBold"
+                                    HorizontalAlignment="Stretch" />
+
+                            <TextBlock Text="{StaticResource StrPhase1ActionNote}"
+                                       FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" Margin="2,8,2,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

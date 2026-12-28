@@ -1,0 +1,178 @@
+using ClearTask.App.Infrastructure;
+using ClearTask.Core;
+
+namespace ClearTask.App.ViewModels;
+
+public sealed class ProcessDetailViewModel : ObservableObject
+{
+    private ProcessItemViewModel? item;
+    private ProcessDetail? detail;
+    private bool isLoading;
+    private string? statusMessage;
+
+    public ProcessItemViewModel? Item
+    {
+        get => item;
+        private set => SetProperty(ref item, value);
+    }
+
+    public ProcessDetail? Detail
+    {
+        get => detail;
+        private set => SetProperty(ref detail, value);
+    }
+
+    public bool IsLoading
+    {
+        get => isLoading;
+        private set => SetProperty(ref isLoading, value);
+    }
+
+    public string? StatusMessage
+    {
+        get => statusMessage;
+        private set => SetProperty(ref statusMessage, value);
+    }
+
+    public bool HasSelection => item is not null;
+
+    public VerificationState EffectiveVerification =>
+        detail?.Verification ?? item?.Verification ?? VerificationState.Unknown;
+
+    public bool IsMismatch => EffectiveVerification == VerificationState.Mismatch;
+    public bool IsAccessDenied => EffectiveVerification == VerificationState.AccessDenied;
+
+    public string VerificationTitle => EffectiveVerification switch
+    {
+        VerificationState.Verified => "서명·경로 검증 완료",
+        VerificationState.Partial => "일부 정보만 확인됨",
+        VerificationState.Mismatch => "경로 또는 서명 불일치 경고",
+        VerificationState.AccessDenied => "Windows 보안 권한으로 제한됨",
+        VerificationState.Ambiguous => "추가 확인 필요 (규칙 충돌)",
+        _ => "DB 미등록 프로세스 (확인 필요)"
+    };
+
+    public string VerificationGuidance => EffectiveVerification switch
+    {
+        VerificationState.Verified => "실행 위치와 디지털 서명이 ClearTask 기준과 일치합니다.",
+        VerificationState.Partial => "일부 조건만 확인(또는 초안 규칙)되어 참고 설명만 표시합니다.",
+        VerificationState.Mismatch => "정상 프로그램과 이름이 같지만 경로·서명·부모 중 일치하지 않는 항목이 있습니다.",
+        VerificationState.AccessDenied => "일반 사용자 권한에서는 세부 경로·서명을 읽을 수 없습니다. 필요 시 관리자 권한으로 전환해 확인하세요.",
+        VerificationState.Ambiguous => "여러 규칙이 겹쳐 자동 판별을 보류했습니다.",
+        _ => "ClearTask DB에 등록되지 않았습니다. 제작사와 실행 폴더를 직접 확인해 주세요."
+    };
+
+    public string SignatureDisplay => detail is null
+        ? "-"
+        : ProcessRules.SignatureSummary(detail.Signature, "ko");
+
+    public string SignerDisplay =>
+        !string.IsNullOrWhiteSpace(detail?.SignerCommonName)
+            ? detail.SignerCommonName
+            : !string.IsNullOrWhiteSpace(item?.Publisher)
+                ? item.Publisher
+                : "확인 불가";
+
+    public string DisplayPathText =>
+        !string.IsNullOrWhiteSpace(detail?.DisplayPath)
+            ? detail.DisplayPath
+            : IsAccessDenied
+                ? "권한 제한으로 경로 비공개"
+                : "확인 불가";
+
+    public string ParentSummary => detail is null
+        ? "-"
+        : detail.Parent switch
+        {
+            ParentState.Present => $"실행 중 (부모 PID {detail.ParentProcessId})",
+            ParentState.Exited => $"종료됨 (이전 부모 PID {detail.ParentProcessId})",
+            ParentState.Reused => "부모 PID 재사용 감지됨 (검증 제외)",
+            _ => "확인 불가"
+        };
+
+    public IReadOnlyList<string> HostedServices => detail?.HostedServices ?? [];
+    public bool HasHostedServices => detail?.HostedServices is { Count: > 0 };
+
+    public IReadOnlyList<string> MismatchReasons => detail?.MismatchReasons ?? [];
+    public bool HasMismatchReasons => detail?.MismatchReasons is { Count: > 0 };
+
+    public string ImpactText =>
+        !string.IsNullOrWhiteSpace(item?.Impact)
+            ? item.Impact
+            : "등록된 영향 안내가 없습니다. 작업 중인 파일이 있다면 종료 전에 먼저 저장하세요.";
+
+    public string RiskChipsText
+    {
+        get
+        {
+            if (detail is null)
+                return string.Empty;
+
+            List<string> chips = [];
+            if (detail.IsCritical == true)
+                chips.Add("Windows 핵심(Critical)");
+            if (detail.DataLossRisk == true)
+                chips.Add("저장 안 한 작업 유실 가능");
+            if (detail.AutoRestart == true)
+                chips.Add("종료 시 자동 재실행됨");
+            return string.Join(" · ", chips);
+        }
+    }
+
+    public string ActionButtonLabel
+    {
+        get
+        {
+            if (item is null)
+                return "작업 제어 불가";
+            if (item.Level == SafetyLevel.Forbidden || detail?.IsCritical == true || item.RecommendedAction == RecommendedAction.None)
+                return "종료 잠금됨";
+            return item.RecommendedAction == RecommendedAction.Restart
+                ? "탐색기 재시작 (Phase 2 예정)"
+                : "안전 종료 (Phase 2 예정)";
+        }
+    }
+
+    public bool IsActionEnabled => item?.CanClose == true;
+
+    public void BeginLoading(ProcessItemViewModel? selected)
+    {
+        Item = selected;
+        Detail = null;
+        StatusMessage = null;
+        IsLoading = selected?.Identity is not null;
+        NotifyAllComputed();
+    }
+
+    public void ApplyDetail(ProcessDetail? loaded, string? fallbackMessage = null)
+    {
+        Detail = loaded;
+        IsLoading = false;
+        StatusMessage = fallbackMessage;
+        NotifyAllComputed();
+    }
+
+    public void RefreshFromItem() => NotifyAllComputed();
+
+    private void NotifyAllComputed()
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(EffectiveVerification));
+        OnPropertyChanged(nameof(IsMismatch));
+        OnPropertyChanged(nameof(IsAccessDenied));
+        OnPropertyChanged(nameof(VerificationTitle));
+        OnPropertyChanged(nameof(VerificationGuidance));
+        OnPropertyChanged(nameof(SignatureDisplay));
+        OnPropertyChanged(nameof(SignerDisplay));
+        OnPropertyChanged(nameof(DisplayPathText));
+        OnPropertyChanged(nameof(ParentSummary));
+        OnPropertyChanged(nameof(HostedServices));
+        OnPropertyChanged(nameof(HasHostedServices));
+        OnPropertyChanged(nameof(MismatchReasons));
+        OnPropertyChanged(nameof(HasMismatchReasons));
+        OnPropertyChanged(nameof(ImpactText));
+        OnPropertyChanged(nameof(RiskChipsText));
+        OnPropertyChanged(nameof(ActionButtonLabel));
+        OnPropertyChanged(nameof(IsActionEnabled));
+    }
+}
