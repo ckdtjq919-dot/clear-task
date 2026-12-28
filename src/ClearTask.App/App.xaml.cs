@@ -41,11 +41,13 @@ public partial class App : Application
                 intervalProvider: () => minimized ? TimeSpan.FromSeconds(4) : TimeSpan.FromSeconds(1),
                 database: database,
                 matcher: matcher,
-                enableActions: !readOnly);
+                enableActions: !readOnly,
+                languageProvider: () => LocalizationManager.CurrentLanguage);
 
             IProcessController? controller = readOnly
                 ? null
-                : new WindowsProcessController(database, matcher, language: initialLanguage);
+                : new WindowsProcessController(database, matcher, language: initialLanguage,
+                    languageProvider: () => LocalizationManager.CurrentLanguage);
 
             string? dbNotice = database.Errors.Count > 0
                 ? LocalizationManager.T(
