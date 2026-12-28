@@ -11,16 +11,26 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
     private readonly Func<string?, SignatureInfo> signature;
     private readonly Func<TimeSpan> interval;
     private readonly Func<ProcessIdentity, bool?> alive;
+    private readonly IProcessDatabase? database;
+    private readonly IProcessMatcher? matcher;
+    private readonly bool batchServices;
     private readonly string language;
     private readonly ISafetyPolicy policy = new SafetyPolicy();
 
-    public WindowsProcessFeed(string language = "ko", Func<TimeSpan>? intervalProvider = null)
-        : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, Authenticode.Check, language, intervalProvider, SystemReader.StillAlive) { }
+    public WindowsProcessFeed(string language = "ko", Func<TimeSpan>? intervalProvider = null,
+        IProcessDatabase? database = null, IProcessMatcher? matcher = null)
+        : this(SystemReader.Read, SystemReader.Inspect, ServiceMap.Lookup, Authenticode.Check, language, intervalProvider, SystemReader.StillAlive,
+            database, matcher) { batchServices = true; }
 
     internal WindowsProcessFeed(Func<Frame> read, Func<ProcessIdentity, ImageInfo> inspect,
         Func<uint, IReadOnlyList<string>?> services, Func<string?, SignatureInfo> signature,
-        string language = "ko", Func<TimeSpan>? intervalProvider = null, Func<ProcessIdentity, bool?>? alive = null)
+        string language = "ko", Func<TimeSpan>? intervalProvider = null, Func<ProcessIdentity, bool?>? alive = null,
+        IProcessDatabase? database = null, IProcessMatcher? matcher = null)
     {
+        if ((database == null) != (matcher == null))
+            throw new ArgumentException("Supply both database and matcher.");
+        this.database = database;
+        this.matcher = matcher;
         this.alive = alive ?? (_ => true);
         interval = intervalProvider ?? (() => TimeSpan.FromSeconds(1));
         this.read = read;
@@ -64,11 +74,14 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
             .ToDictionary(p => p.Identity!.Value, p => p.CpuTicks);
         var active = new HashSet<ProcessIdentity>();
         var rows = new List<ProcessRow>(frame.Processes.Count);
+        var parents = frame.Processes.ToDictionary(p => p.Pid);
+        var serviceMap = new Lazy<Dictionary<uint, List<string>>?>(ServiceMap.ReadAll);
         foreach (var process in frame.Processes)
         {
             token.ThrowIfCancellationRequested();
             double? cpu = null;
             ImageInfo? image = null;
+            MatchResult? match = null;
             if (process.Identity is { } id)
             {
                 active.Add(id);
@@ -77,24 +90,54 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
                     image = inspect(id);
                     if (image.Path != null || image.AccessDenied) cache[id] = image;
                 }
+                if (database != null && image.Path != null && !image.AccessDenied &&
+                    database.Find(process.Name) is { Count: > 0 } candidates)
+                {
+                    if (image.Signature == null)
+                        cache[id] = image = image with { Signature = signature(image.Path) };
+                    IReadOnlyList<string>? hosted = null;
+                    if (candidates.Any(r => r.Match.ServiceNames?.Length > 0) ||
+                        process.Name.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!batchServices) hosted = services(id.ProcessId);
+                        else if (serviceMap.Value is { } map) hosted = map.GetValueOrDefault(id.ProcessId) ?? [];
+                    }
+                    var parent = parents.GetValueOrDefault(process.ParentPid);
+                    var state = ProcessRules.Parent(process.Created, parent?.Created,
+                        process.ParentPid != 0 && parent == null);
+                    match = matcher!.Match(database, new(process.Name, image.Path, image.Signature,
+                        state, parent?.Name, hosted, image.Critical));
+                }
                 if (before != null && before.TryGetValue(id, out long last))
                     cpu = Percent(process.CpuTicks - last);
             }
 
             var verification = image?.AccessDenied == true ? VerificationState.AccessDenied
-                : VerificationState.Unknown;
-            var decision = policy.Evaluate(image?.Critical, false, verification, [], false);
-            string message = verification == VerificationState.AccessDenied
-                ? ProcessRules.Text(language, "접근 권한 제한", "Access denied")
-                : ProcessRules.Text(language, "정보 없음(확인 필요)", "Information unavailable");
-            rows.Add(new(process.Identity, process.Pid, process.Name, process.Name, null, null,
-                null, [], cpu, process.PrivateBytes, verification, message, decision.Level,
-                "", "", decision.RecommendedAction, decision.CanClose));
+                : match?.Verification ?? VerificationState.Unknown;
+            var decision = match?.Decision ?? policy.Evaluate(image?.Critical, process.Pid == 4, verification, [], false);
+            var primary = verification is VerificationState.Verified or VerificationState.Partial
+                ? match?.Rules.FirstOrDefault() : null;
+            var impact = primary == null ? "" :
+                string.Join(" ", match!.Rules.Select(r => r.Safety.Impact.In(language)).Distinct());
+            rows.Add(new(process.Identity, process.Pid, process.Name, primary?.DisplayName.In(language) ?? process.Name,
+                primary?.Publisher, primary?.Category, primary?.GroupId, primary?.Tags ?? [],
+                cpu, process.PrivateBytes, verification, Summary(verification), decision.Level,
+                primary?.Description.In(language) ?? "", impact, decision.RecommendedAction, false));
         }
         foreach (var old in cache.Keys.Where(key => !active.Contains(key)).ToArray())
             cache.Remove(old);
         return new(sequence, DateTimeOffset.UtcNow, summary, rows.AsReadOnly());
     }
+
+    private string Summary(VerificationState state) => state switch
+    {
+        VerificationState.Verified => ProcessRules.SignatureSummary(SignatureState.ValidOfflineRevocationUnchecked, language),
+        VerificationState.Partial => ProcessRules.Text(language, "일부 정보만 확인", "Partially verified"),
+        VerificationState.AccessDenied => ProcessRules.Text(language, "접근 권한 제한", "Access denied"),
+        VerificationState.Mismatch => ProcessRules.Text(language, "식별 정보 불일치", "Identity mismatch"),
+        VerificationState.Ambiguous => ProcessRules.Text(language, "규칙 충돌", "Conflicting rules"),
+        _ => ProcessRules.Text(language, "정보 없음(확인 필요)", "Information unavailable")
+    };
 
     public Task<ProcessDetail?> GetDetailAsync(ProcessIdentity identity) =>
         Task.Run(() => Detail(identity));
@@ -118,8 +161,16 @@ public sealed class WindowsProcessFeed : IProcessFeed, IProcessDetailProvider
             return new(id, null, [], null, null, false, current.ParentPid, state, SignatureState.Unknown,
                 image.Critical, image.AccessDenied || live == null ? VerificationState.AccessDenied :
                 VerificationState.Partial, null, null);
-        return new(id, hosted, [], null, null, false, current.ParentPid, state, trust.State, image.Critical,
-            VerificationState.Unknown, Mask(image.Path!), trust.SignerCommonName);
+        var result = matcher?.Match(database!, new(current.Name, image.Path, trust, state,
+            parent?.Name, hosted, image.Critical));
+        var rules = result?.Rules ?? [];
+        bool? Combine(Func<ProcessRule, bool?> select) =>
+            rules.Any(r => select(r) == true) ? true :
+            rules.Count > 0 && rules.All(r => select(r) == false) ? false : null;
+        return new(id, hosted, result?.Reasons ?? [], Combine(r => r.Safety.AutoRestart),
+            Combine(r => r.Safety.DataLossRisk), result?.Decision.RequiresConfirmation ?? false,
+            current.ParentPid, state, trust.State, image.Critical, result?.Verification ?? VerificationState.Unknown,
+            Mask(image.Path!), trust.SignerCommonName);
     }
 
     internal static string Mask(string path)

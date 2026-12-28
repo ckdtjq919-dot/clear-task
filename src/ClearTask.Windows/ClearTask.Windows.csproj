@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../ClearTask.Core/ClearTask.Core.csproj" />
     <InternalsVisibleTo Include="ClearTask.Windows.Tests" />
+    <InternalsVisibleTo Include="ClearTask.ProcessDb.Tests" />
   </ItemGroup>
 </Project>

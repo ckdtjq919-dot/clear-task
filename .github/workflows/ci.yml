@@ -1,0 +1,20 @@
+name: ClearTask CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore ClearTask.sln
+      - run: dotnet build ClearTask.sln -c Release --no-restore
+      - name: Check process database integrity
+        run: dotnet test tests/ClearTask.ProcessDb.Tests -c Release --no-build --filter FullyQualifiedName~RepositoryIntegrity
+      - run: dotnet test ClearTask.sln -c Release --no-build

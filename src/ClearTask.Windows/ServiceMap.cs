@@ -21,6 +21,12 @@ internal static class ServiceMap
 
     internal static IReadOnlyList<string>? Lookup(uint pid)
     {
+        var map = ReadAll();
+        return map == null ? null : map.GetValueOrDefault(pid) ?? [];
+    }
+
+    internal static Dictionary<uint, List<string>>? ReadAll()
+    {
         var manager = OpenSCManagerW(null, null, 4); // SC_MANAGER_ENUMERATE_SERVICE
         if (manager == 0) return null;
         try
@@ -29,7 +35,7 @@ internal static class ServiceMap
             var buffer = Marshal.AllocHGlobal(size);
             try
             {
-                List<string> names = [];
+                Dictionary<uint, List<string>> names = [];
                 int resume = 0;
                 while (true)
                 {
@@ -39,10 +45,13 @@ internal static class ServiceMap
                     for (int i = 0; i < count; i++)
                     {
                         var entry = Marshal.PtrToStructure<Entry>(buffer + i * Marshal.SizeOf<Entry>());
-                        if (entry.Pid == pid && Marshal.PtrToStringUni(entry.Name) is string name)
-                            names.Add(name);
+                        if (entry.Pid != 0 && Marshal.PtrToStringUni(entry.Name) is string name)
+                        {
+                            if (!names.TryGetValue(entry.Pid, out var group)) names[entry.Pid] = group = [];
+                            group.Add(name);
+                        }
                     }
-                    if (done) return names.AsReadOnly();
+                    if (done) return names;
                 }
             }
             finally { Marshal.FreeHGlobal(buffer); }

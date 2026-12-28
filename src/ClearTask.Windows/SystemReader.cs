@@ -157,4 +157,4 @@ internal static class SystemReader
     }
 }
 
-internal sealed record ImageInfo(string? Path, bool? Critical, bool AccessDenied);
+internal sealed record ImageInfo(string? Path, bool? Critical, bool AccessDenied, SignatureInfo? Signature = null);
