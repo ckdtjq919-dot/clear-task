@@ -44,7 +44,7 @@
                         <TextBlock Text="메모리" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding MemorySummaryDisplay}" FontSize="14" FontWeight="SemiBold"
                                    Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <ProgressBar Width="88" Height="7" Minimum="0" Maximum="100" Value="{Binding MemoryUsagePercent}"
+                        <ProgressBar Width="88" Height="7" Minimum="0" Maximum="100" Value="{Binding MemoryUsagePercent, Mode=OneWay}"
                                      Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource MeterTrackBrush}"
                                      BorderThickness="0" VerticalAlignment="Center" />
                     </StackPanel>
