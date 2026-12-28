@@ -1,0 +1,613 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+using ClearTask.App.Infrastructure;
+using ClearTask.Core;
+
+namespace ClearTask.App.ViewModels;
+
+public enum ProcessQuickFilter
+{
+    All,
+    SafeToClose,
+    KoreaSecurity,
+    NeedsAttention
+}
+
+public enum ProcessSortMode
+{
+    MemoryDesc,
+    CpuDesc,
+    SafetyAsc,
+    NameAsc
+}
+
+public sealed class MainViewModel : ObservableObject, IDisposable
+{
+    private readonly IProcessFeed feed;
+    private readonly IProcessDetailProvider detailProvider;
+    private readonly ObservableCollection<ProcessItemViewModel> processes = [];
+    private readonly Dictionary<string, ProcessItemViewModel> index = new(StringComparer.Ordinal);
+    private readonly ObservableCollection<ProcessItemViewModel> topConsumers = [];
+
+    private CancellationTokenSource? feedCts;
+    private CancellationTokenSource? detailCts;
+    private long lastSequence;
+    private ProcessSnapshot? latestSnapshot;
+
+    private ProcessItemViewModel? selectedProcess;
+    private string searchQuery = string.Empty;
+    private ProcessQuickFilter activeFilter = ProcessQuickFilter.All;
+    private ProcessSortMode sortMode = ProcessSortMode.MemoryDesc;
+    private bool isGroupedByApp = true;
+    private bool isPaused;
+    private bool isMinimized;
+    private string totalCpuDisplay = "-";
+    private string memorySummaryDisplay = "-";
+    private double memoryUsagePercent;
+    private bool isElevated;
+    private string lastUpdatedDisplay = "연결 대기 중...";
+    private string? feedErrorMessage;
+    private string? elevationNoticeMessage;
+
+    public MainViewModel(IProcessFeed feed, IProcessDetailProvider detailProvider)
+    {
+        this.feed = feed;
+        this.detailProvider = detailProvider;
+
+        ProcessesView = CollectionViewSource.GetDefaultView(processes);
+        ProcessesView.Filter = MatchesFilter;
+        ApplySort();
+
+        DetailViewModel = new ProcessDetailViewModel();
+        TogglePauseCommand = new RelayCommand(TogglePause);
+        ToggleGroupingCommand = new RelayCommand(() => IsGroupedByApp = !IsGroupedByApp);
+        ExpandGroupCommand = new RelayCommand(ExpandSelectedGroup);
+        RequestElevationCommand = new RelayCommand(RequestElevation, () => !IsElevated);
+        SelectFilterCommand = new RelayCommand(SelectFilter);
+        SelectTopConsumerCommand = new RelayCommand(SelectTopConsumer);
+        ClearSearchCommand = new RelayCommand(() => SearchQuery = string.Empty);
+    }
+
+    public ICollectionView ProcessesView { get; }
+    public ObservableCollection<ProcessItemViewModel> TopConsumers => topConsumers;
+    public ProcessDetailViewModel DetailViewModel { get; }
+
+    public RelayCommand TogglePauseCommand { get; }
+    public RelayCommand ToggleGroupingCommand { get; }
+    public RelayCommand ExpandGroupCommand { get; }
+    public RelayCommand RequestElevationCommand { get; }
+    public RelayCommand SelectFilterCommand { get; }
+    public RelayCommand SelectTopConsumerCommand { get; }
+    public RelayCommand ClearSearchCommand { get; }
+
+    public bool IsGroupedByApp
+    {
+        get => isGroupedByApp;
+        set
+        {
+            if (SetProperty(ref isGroupedByApp, value))
+            {
+                OnPropertyChanged(nameof(GroupingToggleLabel));
+                if (latestSnapshot is not null)
+                    RebuildDisplayRows(latestSnapshot.Rows);
+            }
+        }
+    }
+
+    public string GroupingToggleLabel => isGroupedByApp ? "📦 앱 단위 묶어보기" : "📄 개별 프로세스 보기";
+
+    public string? ElevationNoticeMessage
+    {
+        get => elevationNoticeMessage;
+        private set => SetProperty(ref elevationNoticeMessage, value);
+    }
+
+    public ProcessItemViewModel? SelectedProcess
+    {
+        get => selectedProcess;
+        set
+        {
+            if (SetProperty(ref selectedProcess, value))
+                _ = LoadDetailForSelectionAsync(value);
+        }
+    }
+
+    public string SearchQuery
+    {
+        get => searchQuery;
+        set
+        {
+            if (SetProperty(ref searchQuery, value))
+                RefreshFilterView();
+        }
+    }
+
+    public ProcessQuickFilter ActiveFilter
+    {
+        get => activeFilter;
+        set
+        {
+            if (SetProperty(ref activeFilter, value))
+            {
+                OnPropertyChanged(nameof(IsAllFilter));
+                OnPropertyChanged(nameof(IsSafeFilter));
+                OnPropertyChanged(nameof(IsKoreaFilter));
+                OnPropertyChanged(nameof(IsAttentionFilter));
+                RefreshFilterView();
+            }
+        }
+    }
+
+    public bool IsAllFilter => activeFilter == ProcessQuickFilter.All;
+    public bool IsSafeFilter => activeFilter == ProcessQuickFilter.SafeToClose;
+    public bool IsKoreaFilter => activeFilter == ProcessQuickFilter.KoreaSecurity;
+    public bool IsAttentionFilter => activeFilter == ProcessQuickFilter.NeedsAttention;
+
+    public ProcessSortMode SortMode
+    {
+        get => sortMode;
+        set
+        {
+            if (SetProperty(ref sortMode, value))
+                ApplySort();
+        }
+    }
+
+    public bool IsPaused
+    {
+        get => isPaused;
+        set
+        {
+            if (SetProperty(ref isPaused, value))
+                OnPropertyChanged(nameof(PauseButtonLabel));
+        }
+    }
+
+    public string PauseButtonLabel => isPaused ? "▶ 모니터링 재개" : "⏸ 일시 정지";
+
+    public bool IsMinimized
+    {
+        get => isMinimized;
+        set => SetProperty(ref isMinimized, value);
+    }
+
+    public string TotalCpuDisplay
+    {
+        get => totalCpuDisplay;
+        private set => SetProperty(ref totalCpuDisplay, value);
+    }
+
+    public string MemorySummaryDisplay
+    {
+        get => memorySummaryDisplay;
+        private set => SetProperty(ref memorySummaryDisplay, value);
+    }
+
+    public double MemoryUsagePercent
+    {
+        get => memoryUsagePercent;
+        private set => SetProperty(ref memoryUsagePercent, value);
+    }
+
+    public bool IsElevated
+    {
+        get => isElevated;
+        private set
+        {
+            if (SetProperty(ref isElevated, value))
+            {
+                OnPropertyChanged(nameof(ElevationLabel));
+                OnPropertyChanged(nameof(CanRequestElevation));
+                RequestElevationCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool CanRequestElevation => !isElevated;
+
+    public string ElevationLabel => isElevated ? "관리자 권한 실행 중" : "일반 사용자 권한";
+
+    public string LastUpdatedDisplay
+    {
+        get => lastUpdatedDisplay;
+        private set => SetProperty(ref lastUpdatedDisplay, value);
+    }
+
+    public string? FeedErrorMessage
+    {
+        get => feedErrorMessage;
+        private set => SetProperty(ref feedErrorMessage, value);
+    }
+
+    public int TotalCount => processes.Count;
+    public int SafeCount => processes.Count(p => p.Level == SafetyLevel.Safe);
+
+    public string CountSummary => $"전체 {TotalCount}개 · 정리 안전(🟢) {SafeCount}개";
+
+    public async Task StartAsync()
+    {
+        Stop();
+        feedCts = new CancellationTokenSource();
+        var token = feedCts.Token;
+
+        try
+        {
+            await foreach (var snapshot in feed.WatchAsync(token).ConfigureAwait(false))
+            {
+                if (token.IsCancellationRequested || isPaused)
+                    continue;
+
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher is null)
+                    break;
+
+                await dispatcher.InvokeAsync(
+                    () => ApplySnapshot(snapshot),
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on shutdown.
+        }
+        catch (Exception ex)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null)
+            {
+                await dispatcher.InvokeAsync(() =>
+                    FeedErrorMessage = $"모니터링 데이터를 불러오는 중 오류가 발생했습니다: {ex.Message}");
+            }
+        }
+    }
+
+    public void Stop()
+    {
+        feedCts?.Cancel();
+        feedCts?.Dispose();
+        feedCts = null;
+
+        detailCts?.Cancel();
+        detailCts?.Dispose();
+        detailCts = null;
+    }
+
+    public void Dispose() => Stop();
+
+    private void ApplySnapshot(ProcessSnapshot snapshot)
+    {
+        if (snapshot.Sequence <= lastSequence)
+            return;
+
+        lastSequence = snapshot.Sequence;
+        latestSnapshot = snapshot;
+        FeedErrorMessage = null;
+
+        UpdateSystemSummary(snapshot.Summary, snapshot.CapturedAt);
+        RebuildDisplayRows(snapshot.Rows);
+    }
+
+    private void RebuildDisplayRows(IReadOnlyList<ProcessRow> rawRows)
+    {
+        var projected = isGroupedByApp ? BuildGroupedRows(rawRows) : rawRows.Select(r => (Key: BuildRowKey(r), Row: r, Members: (IReadOnlyList<ProcessRow>)[r])).ToList();
+
+        HashSet<string> seen = new(projected.Count, StringComparer.Ordinal);
+        bool structuralChange = false;
+
+        foreach (var (key, row, members) in projected)
+        {
+            seen.Add(key);
+
+            if (index.TryGetValue(key, out var existing))
+            {
+                existing.UpdateFrom(row, members);
+            }
+            else
+            {
+                var vm = new ProcessItemViewModel(key, row, members);
+                index[key] = vm;
+                processes.Add(vm);
+                structuralChange = true;
+            }
+        }
+
+        for (int i = processes.Count - 1; i >= 0; i--)
+        {
+            var candidate = processes[i];
+            if (!seen.Contains(candidate.RowKey))
+            {
+                index.Remove(candidate.RowKey);
+                processes.RemoveAt(i);
+                structuralChange = true;
+                if (ReferenceEquals(selectedProcess, candidate))
+                    SelectedProcess = null;
+            }
+        }
+
+        if (selectedProcess is not null)
+            DetailViewModel.RefreshFromItem();
+
+        if (structuralChange || topConsumers.Count == 0)
+            RefreshFilterView();
+
+        UpdateTopConsumers();
+        OnPropertyChanged(nameof(TotalCount));
+        OnPropertyChanged(nameof(SafeCount));
+        OnPropertyChanged(nameof(CountSummary));
+    }
+
+    private static List<(string Key, ProcessRow Row, IReadOnlyList<ProcessRow> Members)> BuildGroupedRows(IReadOnlyList<ProcessRow> rawRows)
+    {
+        List<(string Key, ProcessRow Row, IReadOnlyList<ProcessRow> Members)> result = [];
+        Dictionary<string, List<ProcessRow>> groups = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in rawRows)
+        {
+            // Never merge Mismatch, AccessDenied, Unknown, or Ambiguous items into a benign app group.
+            bool canGroup = row.Verification is VerificationState.Verified or VerificationState.Partial
+                && !string.IsNullOrWhiteSpace(row.GroupId);
+
+            if (!canGroup)
+            {
+                result.Add((BuildRowKey(row), row, [row]));
+                continue;
+            }
+
+            string groupKey = $"group:{row.GroupId}";
+            if (!groups.TryGetValue(groupKey, out var list))
+                groups[groupKey] = list = [];
+            list.Add(row);
+        }
+
+        foreach (var (groupKey, members) in groups)
+        {
+            if (members.Count == 1)
+            {
+                var only = members[0];
+                result.Add((BuildRowKey(only), only, members));
+                continue;
+            }
+
+            var primary = members.OrderByDescending(m => m.PrivateWorkingSetBytes ?? 0L).First();
+            double? cpuSum = members.Any(m => m.CpuPercent.HasValue)
+                ? Math.Clamp(members.Sum(m => m.CpuPercent ?? 0d), 0, 100)
+                : null;
+            long? memSum = members.Any(m => m.PrivateWorkingSetBytes.HasValue)
+                ? members.Sum(m => m.PrivateWorkingSetBytes ?? 0L)
+                : null;
+
+            SafetyLevel? strictest = CombineStrictestLevel(members);
+            var combined = primary with
+            {
+                CpuPercent = cpuSum,
+                PrivateWorkingSetBytes = memSum,
+                Level = strictest,
+                RecommendedAction = RecommendedAction.None,
+                CanClose = false
+            };
+
+            result.Add((groupKey, combined, members));
+        }
+
+        return result;
+    }
+
+    private static SafetyLevel? CombineStrictestLevel(IReadOnlyList<ProcessRow> members)
+    {
+        SafetyLevel? strictest = null;
+        bool hasNull = false;
+        foreach (var m in members)
+        {
+            if (m.Level == SafetyLevel.Forbidden)
+                return SafetyLevel.Forbidden;
+            if (m.Level is null)
+                hasNull = true;
+            else if (strictest is null || m.Level > strictest)
+                strictest = m.Level;
+        }
+        return hasNull ? null : strictest;
+    }
+
+    private void UpdateSystemSummary(SystemSummary summary, DateTimeOffset capturedAt)
+    {
+        TotalCpuDisplay = summary.TotalCpuPercent is { } cpu
+            ? string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", cpu)
+            : "-";
+
+        if (summary.TotalMemoryBytes is > 0 && summary.UsedMemoryBytes is >= 0)
+        {
+            double pct = Math.Clamp(100d * summary.UsedMemoryBytes.Value / summary.TotalMemoryBytes.Value, 0, 100);
+            MemoryUsagePercent = pct;
+            MemorySummaryDisplay = string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} / {1} ({2:0}%)",
+                ProcessItemViewModel.FormatBytes(summary.UsedMemoryBytes),
+                ProcessItemViewModel.FormatBytes(summary.TotalMemoryBytes),
+                pct);
+        }
+        else
+        {
+            MemoryUsagePercent = 0;
+            MemorySummaryDisplay = "-";
+        }
+
+        IsElevated = summary.IsElevated;
+        LastUpdatedDisplay = $"최근 갱신 {capturedAt.ToLocalTime():HH:mm:ss}";
+    }
+
+    private void UpdateTopConsumers()
+    {
+        var ranked = processes
+            .OrderByDescending(p => (p.PrivateWorkingSetBytes ?? 0L) / (1024d * 1024d) + (p.CpuPercent ?? 0d) * 25d)
+            .Take(3)
+            .ToList();
+
+        topConsumers.Clear();
+        foreach (var item in ranked)
+            topConsumers.Add(item);
+    }
+
+    private async Task LoadDetailForSelectionAsync(ProcessItemViewModel? item)
+    {
+        detailCts?.Cancel();
+        detailCts?.Dispose();
+        detailCts = new CancellationTokenSource();
+        var token = detailCts.Token;
+
+        DetailViewModel.BeginLoading(item);
+
+        if (item is null)
+            return;
+
+        if (item.Identity is not { } identity)
+        {
+            DetailViewModel.ApplyDetail(null, "프로세스 생성 시각을 확인할 수 없어 상세 조회 및 제어가 잠겨 있습니다.");
+            return;
+        }
+
+        try
+        {
+            var detail = await detailProvider.GetDetailAsync(identity).ConfigureAwait(true);
+            if (token.IsCancellationRequested || !ReferenceEquals(selectedProcess, item))
+                return;
+
+            if (detail is null)
+                DetailViewModel.ApplyDetail(null, "선택한 프로세스가 이미 종료되었거나 PID가 변경되었습니다.");
+            else
+                DetailViewModel.ApplyDetail(detail);
+        }
+        catch (OperationCanceledException)
+        {
+            // Selection changed before completion.
+        }
+        catch (Exception ex)
+        {
+            if (!token.IsCancellationRequested && ReferenceEquals(selectedProcess, item))
+                DetailViewModel.ApplyDetail(null, $"상세 정보를 불러오지 못했습니다: {ex.Message}");
+        }
+    }
+
+    private bool MatchesFilter(object obj)
+    {
+        if (obj is not ProcessItemViewModel item)
+            return false;
+
+        bool filterOk = activeFilter switch
+        {
+            ProcessQuickFilter.SafeToClose => item.Level == SafetyLevel.Safe,
+            ProcessQuickFilter.KoreaSecurity => item.IsKoreaSecurity,
+            ProcessQuickFilter.NeedsAttention => item.NeedsAttention,
+            _ => true
+        };
+
+        if (!filterOk)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(searchQuery))
+            return true;
+
+        string q = searchQuery.Trim();
+        return item.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || item.ExecutableName.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || item.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || (item.Publisher?.Contains(q, StringComparison.OrdinalIgnoreCase) == true)
+            || item.Tags.Any(t => t.Contains(q, StringComparison.OrdinalIgnoreCase))
+            || item.ProcessId.ToString(CultureInfo.InvariantCulture).Contains(q, StringComparison.Ordinal);
+    }
+
+    private void ApplySort()
+    {
+        using (ProcessesView.DeferRefresh())
+        {
+            ProcessesView.SortDescriptions.Clear();
+            switch (sortMode)
+            {
+                case ProcessSortMode.CpuDesc:
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.CpuPercent), ListSortDirection.Descending));
+                    break;
+                case ProcessSortMode.SafetyAsc:
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.SafetySortOrder), ListSortDirection.Ascending));
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.PrivateWorkingSetBytes), ListSortDirection.Descending));
+                    break;
+                case ProcessSortMode.NameAsc:
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.DisplayName), ListSortDirection.Ascending));
+                    break;
+                default:
+                    ProcessesView.SortDescriptions.Add(new SortDescription(nameof(ProcessItemViewModel.PrivateWorkingSetBytes), ListSortDirection.Descending));
+                    break;
+            }
+        }
+    }
+
+    private void RefreshFilterView() => ProcessesView.Refresh();
+
+    private void TogglePause() => IsPaused = !IsPaused;
+
+    private void ExpandSelectedGroup()
+    {
+        if (selectedProcess is not { IsGroupRow: true } group)
+            return;
+
+        string targetName = group.ExecutableName;
+        IsGroupedByApp = false;
+        ActiveFilter = ProcessQuickFilter.All;
+        SearchQuery = targetName;
+    }
+
+    private void RequestElevation()
+    {
+        if (IsElevated)
+            return;
+
+        var confirm = MessageBox.Show(
+            "관리자 권한으로 ClearTask를 다시 시작할까요?\n\n관리자 권한에서는 Windows 보안·시스템 프로세스의 세부 정보를 더 정확하게 확인할 수 있습니다.",
+            "ClearTask — 관리자 권한 전환",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+
+        if (confirm != MessageBoxResult.Yes)
+            return;
+
+        var relaunch = Services.ElevationHelper.TryRelaunchElevated();
+        switch (relaunch.Status)
+        {
+            case Services.ElevationRelaunchStatus.Launched:
+                Application.Current?.Shutdown();
+                break;
+            case Services.ElevationRelaunchStatus.CancelledByUser:
+                ElevationNoticeMessage = "관리자 권한 전환이 취소되어 일반 권한으로 계속 실행합니다.";
+                break;
+            default:
+                ElevationNoticeMessage = $"관리자 권한 전환을 시작하지 못했습니다: {relaunch.ErrorMessage}";
+                break;
+        }
+    }
+
+    private void SelectFilter(object? parameter)
+    {
+        if (parameter is ProcessQuickFilter filter)
+            ActiveFilter = filter;
+        else if (parameter is string name && Enum.TryParse<ProcessQuickFilter>(name, out var parsed))
+            ActiveFilter = parsed;
+    }
+
+    private void SelectTopConsumer(object? parameter)
+    {
+        if (parameter is ProcessItemViewModel target)
+        {
+            ActiveFilter = ProcessQuickFilter.All;
+            SearchQuery = string.Empty;
+            SelectedProcess = target;
+        }
+    }
+
+    private static string BuildRowKey(ProcessRow row) =>
+        row.Identity is { } id
+            ? $"{id.ProcessId}:{id.CreationTimeUtcFileTime}"
+            : $"pid:{row.ProcessId}:{row.ExecutableName}";
+}

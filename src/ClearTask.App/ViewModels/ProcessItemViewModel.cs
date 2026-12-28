@@ -1,0 +1,165 @@
+using System.Globalization;
+using ClearTask.App.Infrastructure;
+using ClearTask.Core;
+
+namespace ClearTask.App.ViewModels;
+
+public sealed class ProcessItemViewModel : ObservableObject
+{
+    private ProcessRow row;
+    private IReadOnlyList<ProcessRow> groupMembers;
+
+    public ProcessItemViewModel(string rowKey, ProcessRow row, IReadOnlyList<ProcessRow>? groupMembers = null)
+    {
+        RowKey = rowKey;
+        this.row = row;
+        this.groupMembers = groupMembers ?? [row];
+    }
+
+    internal string RowKey { get; }
+    public ProcessRow Row => row;
+    public IReadOnlyList<ProcessRow> GroupMembers => groupMembers;
+    public int MemberCount => groupMembers.Count;
+    public bool IsGroupRow => groupMembers.Count > 1;
+    public string MemberCountBadge => groupMembers.Count > 1 ? $"{groupMembers.Count}개" : string.Empty;
+
+    public ProcessIdentity? Identity => row.Identity;
+    public uint ProcessId => row.ProcessId;
+    public string ExecutableName => row.ExecutableName;
+    public string DisplayName => row.DisplayName;
+    public string? Publisher => row.Publisher;
+    public string? Category => row.Category;
+    public string? GroupId => row.GroupId;
+    public IReadOnlyList<string> Tags => row.Tags;
+    public double? CpuPercent => row.CpuPercent;
+    public long? PrivateWorkingSetBytes => row.PrivateWorkingSetBytes;
+    public VerificationState Verification => row.Verification;
+    public string VerificationSummary => row.VerificationSummary;
+    public SafetyLevel? Level => row.Level;
+    public string Description => row.Description;
+    public string Impact => row.Impact;
+    public RecommendedAction RecommendedAction => row.RecommendedAction;
+    public bool CanClose => row.CanClose;
+
+    public string SecondaryLine =>
+        IsGroupRow
+            ? string.IsNullOrWhiteSpace(row.Description)
+                ? $"프로세스 {MemberCount}개 묶음 · {row.ExecutableName}"
+                : $"{row.Description} · 프로세스 {MemberCount}개"
+            : string.IsNullOrWhiteSpace(row.Description)
+                ? $"{row.ExecutableName} · PID {row.ProcessId}"
+                : $"{row.Description} · {row.ExecutableName}";
+
+    public string CpuDisplay =>
+        row.CpuPercent is { } cpu
+            ? string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", cpu)
+            : "-";
+
+    public string MemoryDisplay => FormatBytes(row.PrivateWorkingSetBytes);
+
+    public string SafetyBadgeText => row.Level switch
+    {
+        SafetyLevel.Safe => "🟢 안전",
+        SafetyLevel.Caution => "🟡 주의",
+        SafetyLevel.Discouraged => "🟠 비권장",
+        SafetyLevel.Forbidden => "🔴 절대 금지",
+        _ => "⚪ 확인 필요"
+    };
+
+    public string TopConsumerMetric =>
+        $"{MemoryDisplay} · CPU {CpuDisplay}";
+
+    public int SafetySortOrder => row.Level switch
+    {
+        SafetyLevel.Safe => 0,
+        SafetyLevel.Caution => 1,
+        null => 2,
+        SafetyLevel.Discouraged => 3,
+        SafetyLevel.Forbidden => 4,
+        _ => 5
+    };
+
+    public bool IsKoreaSecurity =>
+        row.Category is "korea-banking-security" or "korea-government-security"
+        || row.Tags.Contains("korea", StringComparer.OrdinalIgnoreCase);
+
+    public bool NeedsAttention =>
+        row.Verification is VerificationState.Mismatch or VerificationState.Ambiguous or VerificationState.Unknown or VerificationState.Partial;
+
+    public void UpdateFrom(ProcessRow updated, IReadOnlyList<ProcessRow>? members = null)
+    {
+        var previous = row;
+        int prevCount = groupMembers.Count;
+        row = updated;
+        groupMembers = members ?? [updated];
+
+        if (prevCount != groupMembers.Count || members is not null)
+        {
+            OnPropertyChanged(nameof(GroupMembers));
+            OnPropertyChanged(nameof(MemberCount));
+            OnPropertyChanged(nameof(IsGroupRow));
+            OnPropertyChanged(nameof(MemberCountBadge));
+            OnPropertyChanged(nameof(SecondaryLine));
+        }
+
+        if (previous.DisplayName != updated.DisplayName)
+            OnPropertyChanged(nameof(DisplayName));
+        if (previous.ExecutableName != updated.ExecutableName || previous.Description != updated.Description)
+        {
+            OnPropertyChanged(nameof(ExecutableName));
+            OnPropertyChanged(nameof(Description));
+            OnPropertyChanged(nameof(SecondaryLine));
+        }
+        if (previous.Publisher != updated.Publisher)
+            OnPropertyChanged(nameof(Publisher));
+        if (previous.Category != updated.Category)
+            OnPropertyChanged(nameof(Category));
+        if (previous.CpuPercent != updated.CpuPercent)
+        {
+            OnPropertyChanged(nameof(CpuPercent));
+            OnPropertyChanged(nameof(CpuDisplay));
+            OnPropertyChanged(nameof(TopConsumerMetric));
+        }
+        if (previous.PrivateWorkingSetBytes != updated.PrivateWorkingSetBytes)
+        {
+            OnPropertyChanged(nameof(PrivateWorkingSetBytes));
+            OnPropertyChanged(nameof(MemoryDisplay));
+            OnPropertyChanged(nameof(TopConsumerMetric));
+        }
+        if (previous.Verification != updated.Verification)
+        {
+            OnPropertyChanged(nameof(Verification));
+            OnPropertyChanged(nameof(NeedsAttention));
+        }
+        if (previous.VerificationSummary != updated.VerificationSummary)
+            OnPropertyChanged(nameof(VerificationSummary));
+        if (previous.Level != updated.Level)
+        {
+            OnPropertyChanged(nameof(Level));
+            OnPropertyChanged(nameof(SafetyBadgeText));
+            OnPropertyChanged(nameof(SafetySortOrder));
+        }
+        if (previous.Impact != updated.Impact)
+            OnPropertyChanged(nameof(Impact));
+        if (previous.RecommendedAction != updated.RecommendedAction)
+            OnPropertyChanged(nameof(RecommendedAction));
+        if (previous.CanClose != updated.CanClose)
+            OnPropertyChanged(nameof(CanClose));
+    }
+
+    public static string FormatBytes(long? bytes)
+    {
+        if (bytes is null or < 0)
+            return "-";
+
+        const double kb = 1024d;
+        const double mb = kb * 1024d;
+        const double gb = mb * 1024d;
+
+        if (bytes >= gb)
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.00} GB", bytes / gb);
+        if (bytes >= mb)
+            return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB", bytes / mb);
+        return string.Format(CultureInfo.InvariantCulture, "{0:0} KB", bytes / kb);
+    }
+}
