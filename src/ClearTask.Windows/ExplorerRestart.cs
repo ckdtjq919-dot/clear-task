@@ -49,7 +49,8 @@ internal static class ExplorerRestart
             uint restart;
             try { status = RmShutdown(session, 0x10, 0); }
             finally { restart = RmRestart(session, 0, 0); }
-            if (status == 5 || restart == 5) return AccessDenied;
+            if (status != 0) return status == 5 ? AccessDenied : Failed;
+            if (restart == 5) return AccessDenied;
             for (int attempt = 0; attempt < 50; attempt++)
             {
                 var pid = ShellPid();

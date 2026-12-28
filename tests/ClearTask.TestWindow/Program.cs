@@ -7,8 +7,13 @@ internal static class Program
 {
     public static int Main(string[] args)
     {
-        if (args.Length != 1 || args[0] is not ("normal" or "hung" or "responsive")) return 1;
+        if (args.Length != 1 || args[0] is not ("normal" or "hung" or "responsive" or "windowless")) return 1;
         using var watchdog = new Timer(_ => Environment.Exit(2), null, 30000, Timeout.Infinite);
+        if (args[0] == "windowless")
+        {
+            Console.WriteLine("ready");
+            Thread.Sleep(Timeout.Infinite);
+        }
         nint hwnd = CreateWindowExW(0, "STATIC", "ClearTask isolated test", 0,
             0, 0, 10, 10, 0, 0, 0, 0);
         if (hwnd == 0) return 3;

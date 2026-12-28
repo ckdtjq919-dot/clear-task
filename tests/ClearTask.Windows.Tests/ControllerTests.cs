@@ -19,10 +19,11 @@ public class ControllerTests
         public RecommendedAction Action = RecommendedAction.Close;
         public VerificationState State = VerificationState.Verified;
         public int Checks;
+        public bool? Risk = false;
         public IReadOnlyList<string> Errors { get; set; } = [];
         public IReadOnlyList<ProcessRule> Find(string name) => [new("test.app", new("테스트"), new("테스트"),
             "utility", "Example", "verified", null, new([name], [], new(true), "none"),
-            new(Level, new("테스트"), Action, false, false, true))];
+            new(Level, new("테스트"), Action, false, Risk, true))];
 
         public MatchResult Match(IProcessDatabase database, ProcessEvidence evidence)
         {
@@ -39,8 +40,8 @@ public class ControllerTests
         public int Messages, Forced, Restarts;
         public ProcessActionOutcome? Check() => Invalid;
         public ProcessEvidence Inspect() => Evidence;
-        public ProcessActionOutcome? RequestClose() { Messages++; return null; }
-        public ProcessActionOutcome? ForceIfHung() { Forced++; Exited = true; return null; }
+        public ProcessActionOutcome? RequestClose(out bool windowless) { windowless = false; Messages++; return null; }
+        public ProcessActionOutcome? ForceClose(bool allowResponsive) { Forced++; Exited = true; return null; }
         public Task<bool> WaitAsync(TimeSpan timeout, CancellationToken token) => Task.FromResult(Exited);
         public ProcessActionOutcome RestartExplorer() { Restarts++; return Restarted; }
         public void Dispose() { }
@@ -147,18 +148,24 @@ public class ControllerTests
             return actual with { Signature = Good.Signature };
         }
         public ProcessActionOutcome? Check() => target.Check();
-        public ProcessActionOutcome? RequestClose() => target.RequestClose();
-        public ProcessActionOutcome? ForceIfHung() => target.ForceIfHung();
+        public ProcessActionOutcome? RequestClose(out bool windowless) => target.RequestClose(out windowless);
+        public ProcessActionOutcome? ForceClose(bool allowResponsive) => target.ForceClose(allowResponsive);
         public Task<bool> WaitAsync(TimeSpan timeout, CancellationToken token) => target.WaitAsync(timeout, token);
         public ProcessActionOutcome RestartExplorer() => throw new InvalidOperationException();
         public void Dispose() => target.Dispose();
     }
 
     [Theory]
-    [InlineData("normal")]
-    [InlineData("hung")]
-    [InlineData("responsive")]
-    public async Task OnlyDedicatedTestWindowIsClosed(string mode)
+    [InlineData("normal", SafetyLevel.Caution, true)]
+    [InlineData("hung", SafetyLevel.Caution, true)]
+    [InlineData("responsive", SafetyLevel.Caution, false)]
+    [InlineData("responsive", SafetyLevel.Safe, true)]
+    [InlineData("responsive", SafetyLevel.Safe, null)]
+    [InlineData("responsive", SafetyLevel.Safe, false)]
+    [InlineData("windowless", SafetyLevel.Safe, false)]
+    [InlineData("windowless", SafetyLevel.Caution, false)]
+    [InlineData("windowless", SafetyLevel.Safe, true)]
+    public async Task OnlyDedicatedTestWindowIsClosed(string mode, SafetyLevel level, bool? risk)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "ClearTask.TestWindow.exe");
         using var child = Process.Start(new ProcessStartInfo(path, mode)
@@ -171,20 +178,29 @@ public class ControllerTests
             var id = new ProcessIdentity((uint)child.Id, child.StartTime.ToFileTimeUtc());
             using (var wrong = new ControlTarget(new(id.ProcessId, id.CreationTimeUtcFileTime + 1), false))
                 Assert.Equal(ProcessExitedOrReused, wrong.Check());
-            var rules = new Rules();
+            var rules = new Rules { Level = level, Risk = risk };
+            bool safe = level == SafetyLevel.Safe && risk == false;
             var controller = new WindowsProcessController(rules, rules, (requested, force) =>
             {
                 Assert.Equal(id, requested);
                 return new ChildTarget(requested, force, path);
             }, timeout: TimeSpan.FromSeconds(2));
             var result = await controller.ExecuteAsync(Close with { Identity = id }, default);
+            if (mode == "windowless" && !safe)
+            {
+                Assert.Equal(BlockedBySafetyPolicy, result.Outcome);
+                Assert.Equal(BlockedBySafetyPolicy, (await controller.ExecuteAsync(Force with { Identity = id }, default)).Outcome);
+                Assert.False(child.HasExited);
+                return;
+            }
+            if (mode == "windowless") Assert.Contains("창이 없는", result.Message);
             if (mode == "normal") Assert.Equal(ClosedGracefully, result.Outcome);
             else
             {
                 Assert.Equal(StillRunningNeedsForceConfirm, result.Outcome);
                 Assert.False(child.HasExited);
                 var confirmed = await controller.ExecuteAsync(Force with { Identity = id }, default);
-                if (mode == "responsive")
+                if (mode == "responsive" && !safe)
                 {
                     Assert.Equal(BlockedBySafetyPolicy, confirmed.Outcome);
                     Assert.False(child.HasExited);

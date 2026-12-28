@@ -92,10 +92,13 @@ internal sealed class ControlTarget : IControlTarget
     private bool Owned(nint hwnd) =>
         GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == id.ProcessId;
 
-    public ProcessActionOutcome? RequestClose()
+    public ProcessActionOutcome? RequestClose(out bool windowless)
     {
+        var windows = Windows();
+        windowless = windows.Count == 0;
+        if (windowless) return null;
         bool sent = false;
-        foreach (var hwnd in Windows())
+        foreach (var hwnd in windows)
         {
             if (Check() is { } invalid)
                 return sent && invalid == ProcessExitedOrReused ? null : invalid;
@@ -106,20 +109,25 @@ internal sealed class ControlTarget : IControlTarget
         return sent ? null : BlockedBySafetyPolicy;
     }
 
-    public ProcessActionOutcome? ForceIfHung()
+    public ProcessActionOutcome? ForceClose(bool allowResponsive)
     {
-        // A responsive window could be asking the user to save. Only accept actual timeouts.
-        var windows = Windows();
-        if (windows.Count == 0) return BlockedBySafetyPolicy;
-        foreach (var hwnd in windows)
-        {
-            if (!Owned(hwnd) || SendMessageTimeoutW(hwnd, 0, 0, 0, 0x22, 500, out _) != 0 ||
-                Marshal.GetLastWin32Error() != 1460) return BlockedBySafetyPolicy;
-        }
-        if (Windows().Except(windows).Any()) return BlockedBySafetyPolicy;
+        if (!allowResponsive && !AllWindowsHung()) return BlockedBySafetyPolicy;
         if (Check() is { } invalid) return invalid;
         if (!TerminateProcess(handle, 1)) throw new Win32Exception();
         return null;
+    }
+
+    private bool AllWindowsHung()
+    {
+        // A responsive window could be asking the user to save. Only accept actual timeouts.
+        var windows = Windows();
+        if (windows.Count == 0) return false;
+        foreach (var hwnd in windows)
+        {
+            if (!Owned(hwnd) || SendMessageTimeoutW(hwnd, 0, 0, 0, 0x22, 500, out _) != 0 ||
+                Marshal.GetLastWin32Error() != 1460) return false;
+        }
+        return Windows().ToHashSet().SetEquals(windows);
     }
 
     public ProcessActionOutcome RestartExplorer() => ExplorerRestart.Run(id, Check);
