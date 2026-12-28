@@ -58,17 +58,26 @@
 | `forbidden` | 🔴 절대 금지 | Soft Red (`#FCE8E6` / `#A50E0E`) | 종료 시 화면 먹통·블루스크린 발생 (**UI·백엔드 이중 잠금**) |
 | `null` | ⚪ 확인 필요 | Neutral Gray (`#F1F3F4` / `#444746`) | DB 미등록 또는 검증 미완료 — 중립 안내, 단정적 위험 표현 금지 |
 
-### 3-2. 신원 검증 상태 표시 (`VerificationState`)
+### 3-2. 신원 검증 상태 (`VerificationState`) 및 서명 신뢰 상태 (`SignatureState`)
 
-| 상태 | 상세 패널 배지 | 사용자 안내 문구 |
+Core는 **프로세스 규칙 검증 상태(`VerificationState`)**와 **암호학적 서명 신뢰 상태(`SignatureState`)**를 두 개의 Enum으로 분리해 제공합니다.
+
+| `VerificationState` | 상세 패널 배지 | 사용자 안내 문구 |
 |---|---|---|
 | `Verified` | 서명·경로 확인됨 | 정상 경로와 디지털 서명이 확인된 프로그램입니다. |
-| `VerifiedOffline` | 서명 확인됨 (오프라인) | 로컬 디지털 서명과 경로가 확인되었습니다. (외부 통신 없이 검증) |
-| `Partial` | 일부 정보만 확인 | 일부 항목만 확인되어 제한된 설명을 표시합니다. |
+| `Partial` | 일부 정보만 확인 | 일부 항목만 확인(또는 `draft` 규칙)되어 제한된 설명을 표시합니다. |
 | `Mismatch` | ⚠️ 경로/서명 불일치 | 정상 시스템/앱 이름과 같지만 **{불일치 사유}**가 다릅니다. 종료 전 확인이 필요합니다. |
 | `Unknown` | 정보 없음 | ClearTask DB에 등록되지 않은 프로세스입니다. 제작사와 실행 위치를 확인해 보세요. |
 | `AccessDenied` | 🔒 권한 제한 | Windows 보안 정책상 일반 권한에서는 세부 정보를 읽을 수 없습니다. |
 | `Ambiguous` | 추가 확인 필요 | 여러 규칙과 겹쳐 정확한 판별이 어렵습니다. |
+
+| `SignatureState` (상세 패널) | 한국어 표시 | 의미 |
+|---|---|---|
+| `ValidOfflineRevocationUnchecked` | 서명 유효(오프라인/폐기 미확인) | 로컬 신뢰 체인·무결성 확인 완료 (외부 통신 0건) |
+| `Unsigned` | 서명 없음 | 디지털 서명이 없는 실행 파일 |
+| `Invalid` | ⚠️ 서명 무결성 오류 | 파일 변조 또는 다이제스트 불일치 |
+| `Untrusted` | ⚠️ 신뢰할 수 없는 서명 | 신뢰 루트 체인 검증 실패 |
+| `Unknown` | 서명 확인 불가 | 권한 제한·네트워크 경로 등으로 조회 불가 |
 
 ---
 
@@ -88,11 +97,15 @@ ViewModel은 오직 `ClearTask.Core`의 불변 DTO와 인터페이스만 참조�
 
 ### 4-2. 온디맨드 상세 조회 (`IProcessDetailProvider.GetDetailAsync`)
 - 사용자가 목록에서 특정 행을 선택할 때만 호출하여 매 틱 메모리 할당을 방지합니다.
+- 대상 프로세스가 종료됐거나 PID가 재사용된 경우에만 `null`을 반환합니다. 살아 있는 `AccessDenied` 프로세스는 서비스/서명 조회를 생략한 채 `Verification = AccessDenied`인 `ProcessDetail`을 반환해 권한 제한 안내를 띄웁니다.
 - `ProcessDetail`:
-  - `HostedServices` (`IReadOnlyList<ServiceSummary>?`) — `svchost.exe` 등에 묶인 실제 Windows 서비스 목록과 개별 등급
+  - `Identity` (`ProcessIdentity`), `Verification` (`VerificationState`)
+  - `HostedServices` (`IReadOnlyList<string>?`) — `null`은 조회 실패, 빈 목록은 서비스 없음, 항목 존재 시 `svchost.exe` 등에 묶인 실제 Windows SCM 서비스 목록 표시
   - `MismatchReasons` (`IReadOnlyList<string>`) — 경로/서명/부모 중 구체적 불일치 항목
   - `AutoRestart` (`bool?`), `DataLossRisk` (`bool?`), `RequiresConfirmation` (`bool`)
-  - `DisplayPath` — `%USERPROFILE%` 등이 마스킹 가능하거나 읽기 전용으로 표시되는 안전한 경로 정보 (원본 커맨드라인 미노출)
+  - `ParentProcessId` (`uint?`), `Parent` (`ParentState`), `IsCritical` (`bool?`)
+  - `Signature` (`SignatureState`), `SignerCommonName` (`string?`) — 미등록 프로세스에도 제작사(서명자) 표시
+  - `DisplayPath` (`string?`) — `%USERPROFILE%` 등이 마스킹된 안전한 경로 (원본 커맨드라인 미노출)
 
 ### 4-3. 로컬라이제이션 책임
 - 기본 UI 언어는 한국어(`ko`), 영어(`en`) 폴백을 지원합니다.

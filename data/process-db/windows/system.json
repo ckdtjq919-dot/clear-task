@@ -536,6 +536,211 @@
         "dataLossRisk": false,
         "requiresConfirmation": false
       }
+    },
+    {
+      "id": "windows.system.tiworker",
+      "displayName": { "ko": "Windows 업데이트 설치 작업자", "en": "Windows Modules Installer Worker" },
+      "description": { "ko": "Windows 업데이트를 설치하고 오래된 업데이트 파일을 정리합니다. 작업 중 CPU와 디스크를 많이 쓸 수 있지만 완료되면 자동으로 줄어듭니다.", "en": "Installs Windows updates and cleans up old components; temporarily uses high CPU/disk." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "system", "update", "cpu", "disk"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["TiWorker.exe"],
+        "pathGlobs": ["%SystemRoot%\\WinSxS\\amd64_microsoft-windows-servicingstack_*\\TiWorker.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "optional",
+        "parentExecutables": ["TrustedInstaller.exe"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "진행 중인 Windows 업데이트 설치가 꼬이거나 다음 재부팅 시 업데이트가 실패할 수 있습니다.", "en": "Interrupting update installation may corrupt pending updates or cause retries." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.system.trustedinstaller",
+      "displayName": { "ko": "Windows 모듈 설치 관리자", "en": "Windows Modules Installer" },
+      "description": { "ko": "Windows 핵심 파일과 업데이트를 안전하게 설치·수정하는 권한 관리 서비스입니다.", "en": "Manages installation, modification, and removal of Windows updates and components." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.update",
+      "tags": ["windows", "system", "update"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["TrustedInstaller.exe"],
+        "pathGlobs": ["%SystemRoot%\\servicing\\TrustedInstaller.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "required",
+        "parentExecutables": ["services.exe"]
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "Windows 업데이트 및 시스템 구성 요소 설치가 중단됩니다.", "en": "Stops active Windows component updates." },
+        "action": "none",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.system.msiexec",
+      "displayName": { "ko": "Windows 프로그램 설치 도우미", "en": "Windows Installer" },
+      "description": { "ko": "프로그램(.msi)을 설치, 수정, 또는 삭제할 때 동작하는 Windows 기본 설치기입니다.", "en": "Installs, repairs, and uninstalls MSI software packages." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.installer",
+      "tags": ["windows", "system", "installer"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["msiexec.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\msiexec.exe", "%SystemRoot%\\SysWOW64\\msiexec.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "프로그램 설치나 삭제가 진행 중이라면 중간에 실패할 수 있습니다.", "en": "Active software installation or removal may fail mid-way." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "windows.security.smartscreen",
+      "displayName": { "ko": "Windows SmartScreen 보안 검사", "en": "Windows Defender SmartScreen" },
+      "description": { "ko": "인터넷에서 내려받은 설치 파일이나 앱이 안전한지 실행 전에 검사하는 보안 기능입니다.", "en": "Checks downloaded apps and installers against known threats before running." },
+      "category": "windows-security",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.defender",
+      "tags": ["windows", "security", "smartscreen"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["smartscreen.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\smartscreen.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "새 앱 실행 시 보안 경고 검사가 일시 중단되며 곧 다시 실행됩니다.", "en": "App reputation checks pause briefly until Windows restarts it." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.system.wudfhost",
+      "displayName": { "ko": "Windows 장치 드라이버 호스트", "en": "Windows Driver Foundation Host" },
+      "description": { "ko": "USB 장치, 센서, 카메라, 지문 인식기 등 하드웨어 드라이버를 안전하게 실행합니다.", "en": "Runs user-mode hardware drivers for USB devices, cameras, and sensors." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.drivers",
+      "tags": ["windows", "system", "driver", "hardware"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["WUDFHost.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\WUDFHost.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "discouraged",
+        "impact": { "ko": "연결된 USB 장치, 카메라, 터치/센서 인식이 잠시 끊길 수 있습니다.", "en": "Connected USB hardware, cameras, or sensors may disconnect briefly." },
+        "action": "none",
+        "autoRestart": true,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.system.taskmgr",
+      "displayName": { "ko": "Windows 기본 작업 관리자", "en": "Windows Task Manager" },
+      "description": { "ko": "Windows에 기본 내장된 작업 관리자 프로그램입니다.", "en": "Built-in Windows Task Manager utility." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.utilities",
+      "tags": ["windows", "utility"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["Taskmgr.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\Taskmgr.exe", "%SystemRoot%\\SysWOW64\\Taskmgr.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "safe",
+        "impact": { "ko": "열려 있는 Windows 기본 작업 관리자 창만 닫힙니다.", "en": "Simply closes the built-in Task Manager window." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": false,
+        "requiresConfirmation": false
+      }
+    },
+    {
+      "id": "windows.system.cmd",
+      "displayName": { "ko": "명령 프롬프트 (CMD)", "en": "Command Prompt" },
+      "description": { "ko": "텍스트 명령어나 배치(.bat) 스크립트를 실행하는 Windows 터미널입니다.", "en": "Windows command-line interpreter for commands and batch scripts." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.console",
+      "tags": ["windows", "console", "terminal"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["cmd.exe"],
+        "pathGlobs": ["%SystemRoot%\\System32\\cmd.exe", "%SystemRoot%\\SysWOW64\\cmd.exe"],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "실행 중인 명령 프롬프트 창이나 설치/자동화 스크립트가 중단됩니다.", "en": "Stops the open Command Prompt session or running script." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
+    },
+    {
+      "id": "windows.system.powershell",
+      "displayName": { "ko": "Windows PowerShell", "en": "Windows PowerShell" },
+      "description": { "ko": "시스템 관리나 자동화 스크립트를 실행하는 Windows PowerShell 터미널입니다.", "en": "Windows PowerShell shell and scripting environment." },
+      "category": "windows-system",
+      "publisher": "Microsoft Corporation",
+      "groupId": "windows.console",
+      "tags": ["windows", "console", "terminal", "powershell"],
+      "verificationStatus": "verified",
+      "lastVerified": "2026-12-28",
+      "match": {
+        "executableNames": ["powershell.exe"],
+        "pathGlobs": [
+          "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "%SystemRoot%\\SysWOW64\\WindowsPowerShell\\v1.0\\powershell.exe"
+        ],
+        "signature": { "required": true, "signerCNs": ["Microsoft Windows"], "isMicrosoftSigned": true, "allowOfflineVerified": true },
+        "parentValidationMode": "none"
+      },
+      "safety": {
+        "level": "caution",
+        "impact": { "ko": "실행 중인 PowerShell 작업이나 스크립트가 즉시 중단됩니다.", "en": "Stops active PowerShell commands or scripts." },
+        "action": "close",
+        "autoRestart": false,
+        "dataLossRisk": true,
+        "requiresConfirmation": true
+      }
     }
   ]
 }
